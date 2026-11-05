@@ -171,7 +171,7 @@ function sectionsOf(b: Broadcast): DrawerSectionSpec[] {
  * no scrim (as the original), the 225ms slide-in, the `sidebar-collapse`
  * close, Escape, a click outside, and a focus trap. A Draft's footer has
  * Cancel broadcast (behind a confirm dialog) and Edit; a Draft whose last
- * update did not finish has Retry in Edit's place (BA, 5 Nov 2026). A Queued broadcast can
+ * update did not finish keeps Edit, disabled, with Retry beside it (BA and requester, 5 Nov 2026). A Queued broadcast can
  * be cancelled too but not edited (BA MoM, 29 Oct 2026; was Draft only), so
  * its footer has Cancel broadcast alone (Figma `Footer · Queued`). Once
  * processing starts it cannot be cancelled. Download report is Published's
@@ -300,12 +300,18 @@ export function BroadcastDrawer({
               <OutlineButton appearance="negative" onClick={() => setCancelOpen(true)} className="mr-auto h-[44px]">
                 {BROADCAST_COPY.cancel}
               </OutlineButton>
-              {/* Edit is locked while an update has not finished; Retry takes its place (BA, 5 Nov 2026). */}
+              {/* Still a Draft, so Edit stays; it is disabled while an update has not finished
+                  and Retry sits beside it (requester, 5 Nov 2026; BA: no editing until it succeeds). */}
               {broadcast.updateFailed ? (
-                <Button onClick={retry} className="h-[44px]">
-                  {BROADCAST_COPY.retry}
-                  <Icon slug="refresh" size={16} color="currentColor" />
-                </Button>
+                <div className="flex items-center gap-[var(--space-4)]">
+                  <Button disabled className="h-[44px]">
+                    Edit
+                  </Button>
+                  <Button onClick={retry} className="h-[44px]">
+                    {BROADCAST_COPY.retry}
+                    <Icon slug="refresh" size={16} color="currentColor" />
+                  </Button>
+                </div>
               ) : (
                 <Button onClick={onEdit} className="h-[44px]">
                   Edit
