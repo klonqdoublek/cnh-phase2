@@ -109,6 +109,7 @@ const BROADCAST_LIST: Screen = {
     s('#/broadcast/submitted', 'Toast', 'Broadcast submitted'),
     s('#/broadcast/draft-saved', 'Toast', 'Draft saved'),
     s('#/broadcast/cancelled', 'Toast', 'Broadcast cancelled'),
+    s('#/broadcast/updated', 'Toast', 'Broadcast updated'),
     s('#/broadcast/download-success', 'Toast', 'Download Success'),
     s('#/broadcast/download-failed', 'Toast', 'Unable to download'),
   ],
@@ -125,6 +126,7 @@ const broadcastDetail = (id: string): Screen => {
       ...(b && isCancellable(b)
         ? [s(`${view}/cancel-fail`, 'Error', 'Unable to cancel the broadcast', true), s(`${view}/cancel`, 'Dialog', 'Cancel this broadcast?', true)]
         : []),
+      ...(b?.updateFailed ? [s(`${view}/retry-fail`, 'Error', 'Unable to update the broadcast', true)] : []),
       ...(b && reportReady(b)
         ? [
             s(`${view}/download/fail`, 'Error', 'Download fails on the next press', true),
@@ -181,7 +183,7 @@ export function screenOf(hash: string): Screen | null {
   if (/^#\/create(\/[a-z]+)?$/.test(hash)) return CREATE_NOTIFICATION
   const edit = hash.match(/^#\/edit\/([^/]+)/)
   if (edit) return editNotification(edit[1])
-  if (/^#\/broadcast(\/(loading|error|empty|submitted|draft-saved|cancelled|download(\/fail)?|download-success|download-failed))?$/.test(hash))
+  if (/^#\/broadcast(\/(loading|error|empty|submitted|draft-saved|cancelled|updated|download(\/fail)?|download-success|download-failed))?$/.test(hash))
     return BROADCAST_LIST
   const editB = hash.match(/^#\/broadcast\/edit\/([A-Z]+-\d+)/)
   if (editB) return editBroadcast(editB[1])

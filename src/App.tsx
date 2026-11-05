@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BROADCASTS, deliveryReportName, type Broadcast, type ListToast } from '@/data/broadcast'
+import { BROADCASTS, deliveryReportName, isEditable, type Broadcast, type ListToast } from '@/data/broadcast'
 import { LIST_TOAST, REPORT_DEMO_ID, formPreset, listPreset, reportPreset } from '@/data/broadcast-presets'
 import { IMPORT_HISTORY, IMPORT_PRESETS, type ImportPreset } from '@/data/import-spec'
 import { TEMPLATES, type Template, type TemplateStatus } from '@/data/templates'
@@ -118,7 +118,7 @@ export default function App() {
   }
 
   const editId = hash.match(/^#\/broadcast\/edit\/([A-Z]+-\d+)(?:\/(?:loading|fail))?$/)?.[1]
-  const editing = editId ? broadcasts.find((b) => b.id === editId && b.status === 'Draft') : undefined
+  const editing = editId ? broadcasts.find((b) => b.id === editId && isEditable(b)) : undefined
   if (editing)
     return (
       <BroadcastWizard
@@ -202,7 +202,7 @@ export default function App() {
   const importViewId = openImport ?? importView?.[1]
   const viewingImport = importViewId ? importRecords.find((r) => r.id === importViewId) : undefined
   const preset = listPreset(hash.match(/^#\/broadcast\/([a-z-]+)$/)?.[1])
-  const viewMatch = hash.match(/^#\/broadcast\/view\/([A-Z]+-\d+)(\/cancel(?:-fail)?|\/download(?:\/fail)?)?$/)
+  const viewMatch = hash.match(/^#\/broadcast\/view\/([A-Z]+-\d+)(\/cancel(?:-fail)?|\/retry-fail|\/download(?:\/fail)?)?$/)
   const viewId = viewMatch?.[1]
   const viewing = openBroadcast ?? (viewId ? broadcasts.find((b) => b.id === viewId) : undefined)
   /* Download report's presets, on App maintenance: the confirm (`/fail`: its
@@ -279,6 +279,15 @@ export default function App() {
           onEdit={() => {
             setOpenBroadcast(null)
             go(`/broadcast/edit/${viewing.id}`)
+          }}
+          retryFailed={viewMatch?.[2] === '/retry-fail'}
+          onRetry={() => {
+            /* The prototype's Retry always finishes the update; `…/retry-fail` shows the No branch. */
+            setBroadcasts((list) => list.map((x) => (x.id === viewing.id ? { ...x, updateFailed: false } : x)))
+            setCreated({ name: viewing.name, draft: true, updated: true })
+            setOpenBroadcast(null)
+            go('/broadcast')
+            return true
           }}
           confirmingCancel={viewMatch?.[2] === '/cancel'}
           cancelFailed={viewMatch?.[2] === '/cancel-fail'}

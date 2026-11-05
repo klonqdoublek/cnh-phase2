@@ -96,6 +96,15 @@ export const BROADCAST_COPY = {
   reportFailBody: 'Please try again',
   /* The status could not be updated: Submit's fail dialog, reworded. */
   cancelFailTitle: 'Unable to cancel the broadcast',
+  /* A Draft whose last update did not finish every stage (BA, 5 Nov 2026):
+     Retry in the drawer, Edit locked until it succeeds. Composed. */
+  updateFailedNote:
+    'Some changes were not saved. Retry to finish the update. The broadcast cannot be edited until the update is complete.',
+  updateFailedMark: 'Update not completed',
+  retry: 'Retry',
+  retryFailTitle: 'Unable to update the broadcast',
+  updatedTitle: 'Broadcast updated',
+  updatedBody: (name: string) => `${name} is updated`,
 }
 
 export const MAX_FILE_BYTES = 10485760
@@ -497,6 +506,10 @@ export type Broadcast = {
    *  starts when the status turns Published (BA MoM, 29 Oct 2026). Absent is
    *  ready. */
   reportPending?: boolean
+  /** Draft only: the last Save draft or Submit from Edit did not update every
+   *  stage (BA, 5 Nov 2026). The drawer offers Retry instead of Edit, and the
+   *  record cannot be edited until Retry succeeds. */
+  updateFailed?: boolean
   content: BroadcastContent
   createdBy: string
   createdAt: string
@@ -555,6 +568,8 @@ export const BROADCASTS: Broadcast[] = [
     start: '2026-11-04T10:00',
     dnd: DEFAULT_DND,
     status: 'Draft',
+    /* Its last update did not finish (BA, 5 Nov 2026). Composed. */
+    updateFailed: true,
     success: 0,
     failed: 0,
     content: content('Dear ${CUSTOMER_NAME}, your new debit card will be delivered within 7 days.'),
@@ -825,6 +840,9 @@ export const STATUS_LABEL: Record<BroadcastStatus, string> = {
 /** Draft and Queued can be cancelled; once processing starts, not (BA MoM, 29 Oct 2026). */
 export const isCancellable = (b: Broadcast) => b.status === 'Draft' || b.status === 'Queued'
 
+/** A record whose update did not finish cannot be edited until Retry succeeds (BA, 5 Nov 2026). */
+export const isEditable = (b: Broadcast) => b.status === 'Draft' && !b.updateFailed
+
 /** Recipients not yet attempted: not sent, not failed, not stopped by a system error. */
 export const waitingOf = (b: Broadcast) => Math.max(0, b.recipients - b.success - b.failed - (b.notSent ?? 0))
 
@@ -833,7 +851,7 @@ export const fmtNumber = (n: number) => n.toLocaleString('en-US')
 
 /** The toast the list shows after Create returns, or after a draft is
  *  cancelled — held open on its preset route. */
-export type ListToast = { name: string; draft: boolean; cancelled?: boolean }
+export type ListToast = { name: string; draft: boolean; cancelled?: boolean; updated?: boolean }
 
 /* ── delivery report ───────────────────────────────────────────────────── */
 

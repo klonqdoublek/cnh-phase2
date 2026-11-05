@@ -392,6 +392,33 @@
    "section": "Broadcast"
   },
   {
+   "id": "bc-update-failed",
+   "kind": "screen",
+   "label": "Draft opened, update not completed — Retry",
+   "route": "#/broadcast/view/BC-0012",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-retry-ok",
+   "kind": "decision",
+   "label": "Able to update?",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-retry-fail",
+   "kind": "screen",
+   "label": "Unable to update the broadcast",
+   "route": "#/broadcast/view/BC-0012/retry-fail",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-updated",
+   "kind": "screen",
+   "label": "Broadcast updated",
+   "route": "#/broadcast/updated",
+   "section": "Broadcast"
+  },
+  {
    "id": "bc-report-confirm",
    "kind": "screen",
    "label": "Download the delivery report?",
@@ -1315,6 +1342,42 @@
     "w": 177,
     "h": 44
    }
+  },
+  {
+   "from": "bc-update-failed",
+   "to": "bc-retry-ok",
+   "label": "Retry",
+   "style": "solid"
+  },
+  {
+   "from": "bc-retry-ok",
+   "to": "bc-updated",
+   "label": "Yes",
+   "style": "solid"
+  },
+  {
+   "from": "bc-retry-ok",
+   "to": "bc-retry-fail",
+   "label": "No",
+   "style": "solid"
+  },
+  {
+   "from": "bc-retry-fail",
+   "to": "bc-retry-ok",
+   "label": "Try again",
+   "style": "solid"
+  },
+  {
+   "from": "bc-retry-fail",
+   "to": "bc-update-failed",
+   "label": "Close",
+   "style": "back"
+  },
+  {
+   "from": "bc-update-failed",
+   "to": "bc-cancel-confirm",
+   "label": "Cancel broadcast",
+   "style": "solid"
   }
  ],
  "touchMeasured": "2026-10-05 — getBoundingClientRect of the control in the running build at 1920 x 1080 (#/list/import/<state>), screen px · Broadcast 2026-10-06, same method on #/broadcast/... (headless Chrome 1920 x 1080, ?panel=0); no touch where the control is below the 1080 fold (Schedule delivery, y 2043) or none fires the edge (the save itself) · Cancel a draft 2026-10-19, same method on a static build (#/broadcast/view/BC-0007[/cancel]) · Audience file read on Submit 2026-10-19, same method on a static build (#/broadcast/create/confirm-invalid, file-blocked, check-fail) · Download report 2026-10-22, same method on a static build (#/broadcast, #/broadcast/download) · Import redrawn 22 Oct 2026 (checks on Import), same method on a static build (#/list/import/<state>)"
