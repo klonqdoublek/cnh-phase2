@@ -303,8 +303,8 @@ export function BroadcastDrawer({
               {/* Edit is locked while an update has not finished; Retry takes its place (BA, 5 Nov 2026). */}
               {broadcast.updateFailed ? (
                 <Button onClick={retry} className="h-[44px]">
-                  <Icon slug="refresh" size={16} color="currentColor" />
                   {BROADCAST_COPY.retry}
+                  <Icon slug="refresh" size={16} color="currentColor" />
                 </Button>
               ) : (
                 <Button onClick={onEdit} className="h-[44px]">
