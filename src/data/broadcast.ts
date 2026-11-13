@@ -65,9 +65,9 @@ export const BROADCAST_COPY = {
   cancel: 'Cancel broadcast',
   cancelTitle: 'Cancel this broadcast?',
   cancelBody: (name: string) => `${name} will not be sent, and it cannot be edited again.`,
-  cancelKeep: 'Keep draft',
-  /* A Queued broadcast is no draft (29 Oct 2026). Composed. */
-  cancelKeepQueued: 'Keep broadcast',
+  /* Draft and Queued share one dialog, Keep broadcast (BA Natsinee, 12 Nov 2026;
+     Draft read Keep draft, Queued Keep broadcast since 29 Oct). Composed. */
+  cancelKeep: 'Keep broadcast',
   cancelledTitle: 'Broadcast cancelled',
   cancelledBody: (name: string) => `${name} is cancelled`,
   /* Download report from a list row or the drawer (22 Oct 2026), through

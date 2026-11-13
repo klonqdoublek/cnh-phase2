@@ -1112,7 +1112,7 @@
   {
    "from": "bc-cancel-confirm",
    "to": "bc-view",
-   "label": "Keep draft",
+   "label": "Keep broadcast",
    "style": "back",
    "touch": {
     "x": 1134,
