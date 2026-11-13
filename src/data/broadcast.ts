@@ -52,10 +52,14 @@ export const BROADCAST_COPY = {
   startPast: 'Start must be later than the current time',
   dndNoDay: 'Select at least 1 day',
   dndSame: 'The quiet period cannot start and end at the same time',
-  /** Composed (BA / Dev sync, 28 Oct 2026). A Caution while editing; on Submit an
-   *  error that blocks it (BA MoM, 29 Oct 2026; was a warning only). */
+  /** Composed (BA / Dev sync, 28 Oct 2026). The body of the Unable to submit /
+   *  Unable to save dialog the system returns on Submit or Save draft (BA
+   *  Natsinee, 12 Nov 2026; 29 Oct – 12 Nov a Caution / Negative Alert on the
+   *  Do Not Disturb card that blocked Submit). */
   dndNeverSends: 'Do Not Disturb covers every day, all day. No message will be sent.',
   submitFailTitle: 'Unable to submit the broadcast',
+  /** Composed after `submitFailTitle` (12 Nov 2026). */
+  draftFailTitle: 'Unable to save the draft',
   createdTitle: 'Broadcast submitted',
   createdBody: (name: string) => `${name} will be sent outside the quiet period`,
   draftTitle: 'Draft saved',

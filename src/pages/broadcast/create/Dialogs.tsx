@@ -64,6 +64,27 @@ export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void })
         </ConfirmDialog>
       )}
 
+      {f.dndFail && (
+        <ConfirmDialog
+          anatomy="sectioned"
+          contentType="label-xl"
+          layer="fixed"
+          width={600}
+          /* Quiet periods that leave no time to send: the system's answer on
+             Submit or Save draft, the system-fail dialog (BA Natsinee, 12 Nov
+             2026; was an Alert on the Do Not Disturb card that blocked Submit). */
+          title={f.dndFail === 'draft' ? BROADCAST_COPY.draftFailTitle : BROADCAST_COPY.submitFailTitle}
+          cancelLabel="Close"
+          confirmLabel="Try again"
+          onCancel={f.closeDndFail}
+          onConfirm={f.retryDndFail}
+          onDismiss={f.closeDndFail}
+          className="z-50"
+        >
+          {BROADCAST_COPY.dndNeverSends}
+        </ConfirmDialog>
+      )}
+
       {f.checkFailed && (
         <ConfirmDialog
           anatomy="sectioned"
