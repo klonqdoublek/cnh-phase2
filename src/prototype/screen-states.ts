@@ -93,7 +93,7 @@ const editBroadcast = (id: string): Screen => {
       s(`#/broadcast/edit/${id}/loading`, 'Loading', 'Loading'),
       ...(locked
         ? [
-            s(`#/broadcast/edit/${id}/updated`, 'Toast', 'Retry save succeeded: Broadcast updated'),
+            s(`#/broadcast/edit/${id}/updated`, 'Toast', 'Retry successful'),
             s(`#/broadcast/edit/${id}/retry-fail`, 'Error', 'Unable to update the broadcast', true),
           ]
         : [s(`#/broadcast/edit/${id}/fail`, 'Error', 'Submit fails on the next press')]),
@@ -135,7 +135,7 @@ const broadcastDetail = (id: string): Screen => {
         ? [s(`${view}/cancel-fail`, 'Error', 'Unable to cancel the broadcast', true), s(`${view}/cancel`, 'Dialog', 'Cancel this broadcast?', true)]
         : []),
       ...(b?.updateFailed
-        ? [s(`${view}/updated`, 'Toast', 'Retry succeeded: Broadcast updated'), s(`${view}/retry-fail`, 'Error', 'Unable to update the broadcast', true)]
+        ? [s(`${view}/updated`, 'Toast', 'Retry successful'), s(`${view}/retry-fail`, 'Error', 'Unable to update the broadcast', true)]
         : []),
       ...(b && reportReady(b)
         ? [

@@ -105,8 +105,10 @@ export const BROADCAST_COPY = {
   /* The Edit page's Save draft while locked (requester, 16 Nov 2026: "Retry Save"). */
   retrySave: 'Retry save',
   retryFailTitle: 'Unable to update the broadcast',
-  updatedTitle: 'Broadcast updated',
-  updatedBody: (name: string) => `${name} is updated`,
+  /* Retry succeeded, on the page it was pressed (requester, 16 Nov 2026: the
+     toast says the retry worked; was `Broadcast updated` / `{name} is updated`). */
+  updatedTitle: 'Retry successful',
+  updatedBody: (name: string) => `${name} is updated and can be edited again`,
 }
 
 export const MAX_FILE_BYTES = 10485760

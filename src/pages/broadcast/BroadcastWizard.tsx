@@ -31,7 +31,7 @@ export type BroadcastWizardProps = {
   onRetry?: () => boolean
   /** Open with the Unable to update dialog already up (its preset route). */
   retryFailed?: boolean
-  /** After a successful Retry save: the Broadcast updated toast. */
+  /** After a successful Retry save: the Retry successful toast. */
   updated?: boolean
   /** Hold that toast open (its preset route). */
   holdToast?: boolean

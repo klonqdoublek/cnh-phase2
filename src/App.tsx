@@ -40,7 +40,7 @@ export default function App() {
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>(BROADCASTS)
   const [created, setCreated] = useState<ListToast | null>(null)
   const [openBroadcast, setOpenBroadcast] = useState<Broadcast | null>(null)
-  /* Retry save succeeded on the Edit page: its Broadcast updated toast. */
+  /* Retry save succeeded on the Edit page: its Retry successful toast. */
   const [editUpdated, setEditUpdated] = useState(false)
   const [openImport, setOpenImport] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)

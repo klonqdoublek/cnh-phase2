@@ -414,7 +414,7 @@
   {
    "id": "bc-updated",
    "kind": "screen",
-   "label": "Broadcast updated — drawer stays open, Edit enabled",
+   "label": "Retry successful — drawer stays open, Edit enabled",
    "route": "#/broadcast/view/BC-0012/updated",
    "section": "Broadcast"
   },
@@ -441,7 +441,7 @@
   {
    "id": "bc-edit-updated",
    "kind": "screen",
-   "label": "Broadcast updated — Edit page unlocked, Submit enabled",
+   "label": "Retry successful — Edit page unlocked, Submit enabled",
    "route": "#/broadcast/edit/BC-0012/updated",
    "section": "Broadcast"
   },
