@@ -98,6 +98,7 @@ export function BasicInfo({ f }: F) {
         max={100}
         error={f.errors.name}
         placeholder="e.g. October Customer Campaign"
+        disabled={f.locked}
         onChange={f.setName}
       />
       <Text
@@ -107,6 +108,7 @@ export function BasicInfo({ f }: F) {
         max={250}
         error={f.errors.description}
         placeholder="What this broadcast is for"
+        disabled={f.locked}
         onChange={f.setDescription}
       />
     </FormSectionCard>
@@ -125,7 +127,7 @@ export function AudienceFile({ f }: F) {
       <ServiceCode f={f} />
       <RecipientType f={f} />
       <div data-error={f.errors.file ? 'true' : undefined} className="flex min-w-0 flex-col gap-[var(--space-2)]">
-        <FieldLabel required>Upload File</FieldLabel>
+        <FieldLabel required colour={f.locked ? 'disabled' : undefined}>Upload File</FieldLabel>
         {f.file ? (
           <FileResult f={f} />
         ) : (
@@ -173,7 +175,7 @@ function FileResult({ f }: F) {
               : f.read.message
             : BROADCAST_COPY.checking
         }
-        onRemove={f.clearFile}
+        onRemove={f.locked ? undefined : f.clearFile}
       />
       {f.checking && (
         <div className="flex justify-center p-[var(--space-4)]">
@@ -277,7 +279,7 @@ const RECIPIENT_TYPES: { value: RecipientTypeValue; description: string }[] = [
 function RecipientType({ f }: F) {
   return (
     <div className="flex min-w-0 flex-col gap-[var(--space-2)]">
-      <FieldLabel required>Select Recipient type</FieldLabel>
+      <FieldLabel required colour={f.locked ? 'disabled' : undefined}>Select Recipient type</FieldLabel>
       <div role="radiogroup" aria-label="Recipient type" className="flex gap-[var(--space-2)] py-[var(--space-3)]">
         {RECIPIENT_TYPES.map((t) => (
           <ModeOption
@@ -286,6 +288,7 @@ function RecipientType({ f }: F) {
             label={RECIPIENT_TYPE_LABEL[t.value]}
             description={t.description}
             className="w-[377px]"
+            disabled={f.locked}
             onSelect={() => f.setRecipientType(t.value)}
           />
         ))}
@@ -307,6 +310,7 @@ function ServiceCode({ f }: F) {
       options={SERVICE_CODE_LOV}
       error={f.errors.serviceCode}
       placeholder="Select service code"
+      disabled={f.locked}
       onChange={f.setServiceCode}
     />
   )
@@ -324,7 +328,7 @@ function ColumnSelect({ f }: F) {
       required
       value={f.column}
       options={f.audience?.headers ?? []}
-      disabled={!f.audience}
+      disabled={!f.audience || f.locked}
       error={f.errors.column}
       hint={hint}
       placeholder="Select column"
@@ -520,14 +524,25 @@ export function MessageContent({ f, focus }: F & { focus: FocusRef }) {
             key={c}
             /* Name to first field 24, the pattern's 32 read too far (Korarit, 4 Nov 2026). */
             className="min-w-0 gap-[var(--space-6)] [&_.webds-pattern-form-section-card-3]:flex-1"
-            title={c}
-            toggle={single ? undefined : { on, onToggle: (v) => f.setChannel(c, v) }}
+            title={
+              /* Locked: the pattern's switch has no disabled state, so the card
+                 draws it in the title, where the pattern puts it (gap 16). */
+              f.locked && !single ? (
+                <span className="flex items-center gap-[var(--space-4)]">
+                  <ToggleSwitch toggled={on} disabled aria-label={c} />
+                  {c}
+                </span>
+              ) : (
+                c
+              )
+            }
+            toggle={single || f.locked ? undefined : { on, onToggle: (v) => f.setChannel(c, v) }}
             invalid={invalid}
             rowGap={4}
           >
             {/* Fields left, the preview right, as the deck draws Email (30 Oct 2026). */}
             <ChannelBody>
-              <ChannelFields f={f} channel={c} on={on} tint={tint} insert={hasFields ? insert : undefined} />
+              <ChannelFields f={f} channel={c} on={on} locked={f.locked} tint={tint} insert={hasFields ? insert : undefined} />
               <MessagePreview channel={c} content={f.content} audience={f.audience} on={on} />
             </ChannelBody>
           </FormSectionCard>
@@ -578,9 +593,11 @@ function ChannelFields({
   f,
   channel,
   on,
+  locked,
   tint,
   insert,
-}: F & { channel: Channel; on: boolean; tint?: Tint; insert?: (token: string, key: keyof BroadcastContent) => void }) {
+}: F & { channel: Channel; on: boolean; locked?: boolean; tint?: Tint; insert?: (token: string, key: keyof BroadcastContent) => void }) {
+  const off = !on || locked
   const box = (
     id: keyof BroadcastContent,
     label: string,
@@ -594,7 +611,7 @@ function ChannelFields({
           id={id}
           label={label}
           required={!optional}
-          disabled={!on}
+          disabled={off}
           value={f.content[id]}
           max={CONTENT_MAX[id]}
           error={f.fieldError(id, on)}
@@ -602,7 +619,7 @@ function ChannelFields({
           onChange={f.setC(id)}
           multiline={rest.multiline}
           tint={tint}
-          toolbar={<FieldMenuButton f={f} label={`Add dynamic field to ${label}`} disabled={!on} onInsert={(t) => insert?.(t, id)} />}
+          toolbar={<FieldMenuButton f={f} label={`Add dynamic field to ${label}`} disabled={off} onInsert={(t) => insert?.(t, id)} />}
         />
       )
     return (
@@ -610,7 +627,7 @@ function ChannelFields({
         id={id}
         label={label}
         required={!optional}
-        disabled={!on}
+        disabled={off}
         value={f.content[id]}
         max={CONTENT_MAX[id]}
         error={f.fieldError(id, on)}
@@ -659,6 +676,7 @@ export function Delivery({ f }: F) {
           on={f.mode === 'now'}
           label="Send as soon as possible"
           description="Start sending after you submit this broadcast."
+          disabled={f.locked}
           onSelect={() => {
             f.setMode('now')
             f.clear('startDate', 'startTime')
@@ -668,6 +686,7 @@ export function Delivery({ f }: F) {
           on={f.mode === 'schedule'}
           label="Schedule delivery"
           description="Choose a date and time to start sending."
+          disabled={f.locked}
           onSelect={() => f.setMode('schedule')}
         />
       </div>
@@ -685,6 +704,7 @@ export function Delivery({ f }: F) {
             value={f.startDate && f.startTime ? `${f.startDate}T${f.startTime}` : ''}
             min={ymd(new Date())}
             minuteStep={5}
+            disabled={f.locked}
             error={!!(f.errors.startDate || f.errors.startTime)}
             message={f.errors.startDate ?? f.errors.startTime}
             onChange={(v) => {
@@ -751,7 +771,7 @@ function NeverSendsAlert({ error }: { error: boolean }) {
 /** One quiet period on two rows: its days, then its hours or All day (Figma
  *  310:7441). Its trash is the card's, in the top-right corner. */
 function DndRuleRow({ f, rule, index }: F & { rule: DndRule; index: number }) {
-  const off = !f.dnd.enabled
+  const off = !f.dnd.enabled || f.locked
   const daysError = f.errors[`dndDays:${rule.id}`]
   const timeError = f.errors[`dndTime:${rule.id}`]
   const which = f.dnd.rules.length > 1 ? ` ${index + 1}` : ''
@@ -835,7 +855,7 @@ function BesideField({ className, children }: { className?: string; children: Re
 }
 
 function RemoveRule({ f, id, which }: F & { id: string; which: string }) {
-  const off = !f.dnd.enabled
+  const off = !f.dnd.enabled || f.locked
   return (
     <span className="ml-auto flex shrink-0">
       <IconButton
@@ -864,7 +884,7 @@ export function DndCard({ f }: F) {
     <FormSectionCard
       title={
         <span className="flex items-center gap-[var(--space-4)]">
-          <ToggleSwitch toggled={dnd.enabled} aria-label="Do Not Disturb" onClick={() => f.setDndEnabled(!dnd.enabled)} />
+          <ToggleSwitch toggled={dnd.enabled} disabled={f.locked} aria-label="Do Not Disturb" onClick={() => f.setDndEnabled(!dnd.enabled)} />
           <span className="flex flex-col">
             <span>Do Not Disturb (DND)</span>
             <span className={NOTE}>Prevent sending messages during quiet hours.</span>
@@ -891,7 +911,7 @@ export function DndCard({ f }: F) {
         </div>
       )}
       <span className="flex">
-        <OutlineButton disabled={!dnd.enabled} onClick={f.addDndRule}>
+        <OutlineButton disabled={!dnd.enabled || f.locked} onClick={f.addDndRule}>
           Add more period
           <Icon slug="plus" size={16} color="currentColor" />
         </OutlineButton>

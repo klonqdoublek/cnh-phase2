@@ -38,7 +38,7 @@ export const FORM_PRESETS = [
 ] as const
 export type FormPreset = (typeof FORM_PRESETS)[number]
 
-export const LIST_PRESETS = ['submitted', 'draft-saved', 'cancelled', 'updated'] as const
+export const LIST_PRESETS = ['submitted', 'draft-saved', 'cancelled'] as const
 export type ListPreset = (typeof LIST_PRESETS)[number]
 
 /* Download report's results held open on the list (22 Oct 2026). The confirm
@@ -60,7 +60,6 @@ export const LIST_TOAST: Record<ListPreset, ListToast> = {
   submitted: { name: 'October Customer Campaign', draft: false },
   'draft-saved': { name: 'October Customer Campaign', draft: true },
   cancelled: { name: 'November statement notice', draft: false, cancelled: true },
-  updated: { name: 'Card delivery notice', draft: true, updated: true },
 }
 
 /* ── the Create form's seeds — `formSeed` in the original build ─────────── */

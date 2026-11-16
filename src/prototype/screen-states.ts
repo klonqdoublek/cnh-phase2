@@ -83,14 +83,23 @@ const CREATE_NOTIFICATION: Screen = {
   ],
 }
 
-const editBroadcast = (id: string): Screen => ({
-  name: 'Edit broadcast',
-  states: [
-    s(`#/broadcast/edit/${id}`, 'Default', 'The draft'),
-    s(`#/broadcast/edit/${id}/loading`, 'Loading', 'Loading'),
-    s(`#/broadcast/edit/${id}/fail`, 'Error', 'Submit fails on the next press'),
-  ],
-})
+const editBroadcast = (id: string): Screen => {
+  /* A Draft whose last update did not finish opens locked, with Retry save (16 Nov 2026). */
+  const locked = BROADCASTS.find((b) => b.id === id)?.updateFailed
+  return {
+    name: 'Edit broadcast',
+    states: [
+      s(`#/broadcast/edit/${id}`, 'Default', locked ? 'Locked: update not completed' : 'The draft'),
+      s(`#/broadcast/edit/${id}/loading`, 'Loading', 'Loading'),
+      ...(locked
+        ? [
+            s(`#/broadcast/edit/${id}/updated`, 'Toast', 'Retry save succeeded: Broadcast updated'),
+            s(`#/broadcast/edit/${id}/retry-fail`, 'Error', 'Unable to update the broadcast', true),
+          ]
+        : [s(`#/broadcast/edit/${id}/fail`, 'Error', 'Submit fails on the next press')]),
+    ],
+  }
+}
 
 const editNotification = (id: string): Screen => ({
   name: 'Edit notification',
@@ -109,7 +118,6 @@ const BROADCAST_LIST: Screen = {
     s('#/broadcast/submitted', 'Toast', 'Broadcast submitted'),
     s('#/broadcast/draft-saved', 'Toast', 'Draft saved'),
     s('#/broadcast/cancelled', 'Toast', 'Broadcast cancelled'),
-    s('#/broadcast/updated', 'Toast', 'Broadcast updated'),
     s('#/broadcast/download-success', 'Toast', 'Download Success'),
     s('#/broadcast/download-failed', 'Toast', 'Unable to download'),
   ],
@@ -126,7 +134,9 @@ const broadcastDetail = (id: string): Screen => {
       ...(b && isCancellable(b)
         ? [s(`${view}/cancel-fail`, 'Error', 'Unable to cancel the broadcast', true), s(`${view}/cancel`, 'Dialog', 'Cancel this broadcast?', true)]
         : []),
-      ...(b?.updateFailed ? [s(`${view}/retry-fail`, 'Error', 'Unable to update the broadcast', true)] : []),
+      ...(b?.updateFailed
+        ? [s(`${view}/updated`, 'Toast', 'Retry succeeded: Broadcast updated'), s(`${view}/retry-fail`, 'Error', 'Unable to update the broadcast', true)]
+        : []),
       ...(b && reportReady(b)
         ? [
             s(`${view}/download/fail`, 'Error', 'Download fails on the next press', true),
@@ -183,7 +193,7 @@ export function screenOf(hash: string): Screen | null {
   if (/^#\/create(\/[a-z]+)?$/.test(hash)) return CREATE_NOTIFICATION
   const edit = hash.match(/^#\/edit\/([^/]+)/)
   if (edit) return editNotification(edit[1])
-  if (/^#\/broadcast(\/(loading|error|empty|submitted|draft-saved|cancelled|updated|download(\/fail)?|download-success|download-failed))?$/.test(hash))
+  if (/^#\/broadcast(\/(loading|error|empty|submitted|draft-saved|cancelled|download(\/fail)?|download-success|download-failed))?$/.test(hash))
     return BROADCAST_LIST
   const editB = hash.match(/^#\/broadcast\/edit\/([A-Z]+-\d+)/)
   if (editB) return editBroadcast(editB[1])

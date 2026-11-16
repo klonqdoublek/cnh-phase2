@@ -244,6 +244,8 @@ export function BroadcastDrawer({
     const onPointer = (event: MouseEvent) => {
       if (dialogUp.current) return
       if ((event.target as Element).closest?.('[data-report-download]')) return
+      /* Closing the toast that Retry raised leaves the drawer open. */
+      if ((event.target as Element).closest?.('[data-list-toast]')) return
       if (!panel.current?.contains(event.target as Node)) onClose()
     }
     const timer = setTimeout(() => document.addEventListener('mousedown', onPointer), 0)

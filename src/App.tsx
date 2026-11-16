@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BROADCASTS, deliveryReportName, isEditable, type Broadcast, type ListToast } from '@/data/broadcast'
+import { BROADCASTS, deliveryReportName, retryUpdate, type Broadcast, type ListToast } from '@/data/broadcast'
 import { LIST_TOAST, REPORT_DEMO_ID, formPreset, listPreset, reportPreset } from '@/data/broadcast-presets'
 import { IMPORT_HISTORY, IMPORT_PRESETS, type ImportPreset } from '@/data/import-spec'
 import { TEMPLATES, type Template, type TemplateStatus } from '@/data/templates'
@@ -40,6 +40,8 @@ export default function App() {
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>(BROADCASTS)
   const [created, setCreated] = useState<ListToast | null>(null)
   const [openBroadcast, setOpenBroadcast] = useState<Broadcast | null>(null)
+  /* Retry save succeeded on the Edit page: its Broadcast updated toast. */
+  const [editUpdated, setEditUpdated] = useState(false)
   const [openImport, setOpenImport] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   /* Rows an import just added are highlighted (PROPOSAL, 2 Nov 2026, pending BA): id → when it landed. */
@@ -117,15 +119,31 @@ export default function App() {
     go('/broadcast')
   }
 
-  const editId = hash.match(/^#\/broadcast\/edit\/([A-Z]+-\d+)(?:\/(?:loading|fail))?$/)?.[1]
-  const editing = editId ? broadcasts.find((b) => b.id === editId && isEditable(b)) : undefined
+  const bcEditMatch = hash.match(/^#\/broadcast\/edit\/([A-Z]+-\d+)(?:\/(loading|fail|retry-fail|updated))?$/)
+  const editId = bcEditMatch?.[1]
+  /* A Draft whose last update did not finish opens too, locked until Retry save
+     succeeds (requester, 16 Nov 2026; before, the route refused it). */
+  const editDraft = editId ? broadcasts.find((b) => b.id === editId && b.status === 'Draft') : undefined
+  /* `…/updated`: the page after a successful Retry save, its toast held. */
+  const editing = editDraft && bcEditMatch?.[2] === 'updated' && editDraft.updateFailed ? retryUpdate(editDraft) : editDraft
   if (editing)
     return (
       <BroadcastWizard
-        key={hash}
+        /* Retry save remounts the page unlocked, on the record it completed. */
+        key={`${hash}:${editing.updateFailed ? 'locked' : 'open'}`}
         initial={editing}
-        loading={hash.endsWith('/loading')}
-        failNext={hash.endsWith('/fail')}
+        loading={bcEditMatch?.[2] === 'loading'}
+        failNext={bcEditMatch?.[2] === 'fail'}
+        retryFailed={bcEditMatch?.[2] === 'retry-fail'}
+        onRetry={() => {
+          /* The prototype's Retry always finishes the update; `…/retry-fail` shows the No branch. */
+          setBroadcasts((list) => list.map((x) => (x.id === editing.id ? retryUpdate(x) : x)))
+          setEditUpdated(true)
+          return true
+        }}
+        updated={editUpdated || bcEditMatch?.[2] === 'updated'}
+        holdToast={bcEditMatch?.[2] === 'updated'}
+        onToastClose={() => setEditUpdated(false)}
         onBack={() => go('/broadcast')}
         onCreate={(b, kind) => {
           setBroadcasts((list) => list.map((x) => (x.id === editing.id ? { ...b, id: editing.id } : x)))
@@ -202,9 +220,12 @@ export default function App() {
   const importViewId = openImport ?? importView?.[1]
   const viewingImport = importViewId ? importRecords.find((r) => r.id === importViewId) : undefined
   const preset = listPreset(hash.match(/^#\/broadcast\/([a-z-]+)$/)?.[1])
-  const viewMatch = hash.match(/^#\/broadcast\/view\/([A-Z]+-\d+)(\/cancel(?:-fail)?|\/retry-fail|\/download(?:\/fail)?)?$/)
+  const viewMatch = hash.match(/^#\/broadcast\/view\/([A-Z]+-\d+)(\/cancel(?:-fail)?|\/retry-fail|\/updated|\/download(?:\/fail)?)?$/)
   const viewId = viewMatch?.[1]
-  const viewing = openBroadcast ?? (viewId ? broadcasts.find((b) => b.id === viewId) : undefined)
+  const viewFound = viewId ? broadcasts.find((b) => b.id === viewId) : undefined
+  /* `…/updated`: the drawer after a successful Retry, its toast held. */
+  const retriedView = viewMatch?.[2] === '/updated' && viewFound?.updateFailed ? retryUpdate(viewFound) : undefined
+  const viewing = openBroadcast ?? retriedView ?? viewFound
   /* Download report's presets, on App maintenance: the confirm (`/fail`: its
      Download fails) and each result held open. */
   const reportDemo = broadcasts.find((b) => b.id === REPORT_DEMO_ID)
@@ -229,8 +250,8 @@ export default function App() {
           broadcasts={hash === '#/broadcast/empty' ? [] : broadcasts}
           onCreate={() => go('/broadcast/create')}
           onOpen={setOpenBroadcast}
-          created={preset ? LIST_TOAST[preset] : created}
-          holdToast={!!preset}
+          created={preset ? LIST_TOAST[preset] : retriedView ? { name: retriedView.name, draft: true, updated: true } : created}
+          holdToast={!!preset || !!retriedView}
           onCreatedClose={() => setCreated(null)}
           reportOpen={reportConfirm ? reportDemo : undefined}
           reportFailNext={!!reportConfirm?.[1]}
@@ -282,11 +303,13 @@ export default function App() {
           }}
           retryFailed={viewMatch?.[2] === '/retry-fail'}
           onRetry={() => {
-            /* The prototype's Retry always finishes the update; `…/retry-fail` shows the No branch. */
-            setBroadcasts((list) => list.map((x) => (x.id === viewing.id ? { ...x, updateFailed: false } : x)))
+            /* The prototype's Retry always finishes the update; `…/retry-fail` shows the No branch.
+               The drawer stays open on the completed record, Edit enabled (requester, 16 Nov 2026;
+               before, it closed onto the list). */
+            const done = retryUpdate(viewing)
+            setBroadcasts((list) => list.map((x) => (x.id === viewing.id ? done : x)))
+            if (openBroadcast) setOpenBroadcast(done)
             setCreated({ name: viewing.name, draft: true, updated: true })
-            setOpenBroadcast(null)
-            go('/broadcast')
             return true
           }}
           confirmingCancel={viewMatch?.[2] === '/cancel'}

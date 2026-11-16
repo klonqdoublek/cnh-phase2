@@ -419,6 +419,9 @@ export function useBroadcastForm({
   return {
     fieldError,
     editing: !!initial,
+    /** Edit of a Draft whose last update did not finish: every field is
+     *  disabled until Retry save succeeds (requester, 16 Nov 2026). */
+    locked: !!initial?.updateFailed,
     errors,
     clear,
     setC,

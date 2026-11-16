@@ -1,10 +1,14 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Alert } from '@/bbl/alert'
 import { Button } from '@/bbl/button'
 import { Icon } from '@/bbl/icon'
 import { OutlineButton } from '@/bbl/outline-button'
 import { SpinnerLoader } from '@/bbl/building-block-spinner-loader'
+import { ConfirmDialog } from '@/patterns/confirm-dialog'
 import { ConsolePage } from '@/patterns/console-page'
 import { BROADCAST_COPY, type Broadcast } from '@/data/broadcast'
+import { ListToast } from './list/ListToast'
 import type { FormPreset } from '@/data/broadcast-presets'
 import { Dialogs } from './create/Dialogs'
 import { AudienceFile, BasicInfo, ChannelAlert, Delivery, DndCard, MessageContent, Section, noFieldsNote, type FocusRef } from './create/sections'
@@ -22,6 +26,16 @@ export type BroadcastWizardProps = {
   preset?: FormPreset
   onBack: () => void
   onCreate: (broadcast: Omit<Broadcast, 'id'>, kind: SaveKind) => void
+  /** Edit of a Draft whose last update did not finish (`initial.updateFailed`):
+   *  re-runs that update. Returns false when the system still cannot update. */
+  onRetry?: () => boolean
+  /** Open with the Unable to update dialog already up (its preset route). */
+  retryFailed?: boolean
+  /** After a successful Retry save: the Broadcast updated toast. */
+  updated?: boolean
+  /** Hold that toast open (its preset route). */
+  holdToast?: boolean
+  onToastClose?: () => void
 }
 
 /**
@@ -42,11 +56,29 @@ export function BroadcastWizard(props: BroadcastWizardProps) {
   return <Wizard key={columns} {...props} />
 }
 
-function Wizard({ onBack, onCreate, failNext, loading, preset, initial }: BroadcastWizardProps) {
+function Wizard({
+  onBack,
+  onCreate,
+  failNext,
+  loading,
+  preset,
+  initial,
+  onRetry,
+  retryFailed: openRetryFailed,
+  updated,
+  holdToast,
+  onToastClose,
+}: BroadcastWizardProps) {
   const columns = useColumns()
   const f = useBroadcastForm({ onCreate, failNext, preset, initial, adaptSeed: seedWithColumns(columns) })
   const body = useRef<HTMLDivElement>(null)
   const focus: FocusRef = useRef(null)
+  /* Retry save could not finish the update: the page stays locked. */
+  const [retryFailed, setRetryFailed] = useState(!!openRetryFailed && f.locked)
+  const retry = () => {
+    setRetryFailed(false)
+    if (onRetry && !onRetry()) setRetryFailed(true)
+  }
 
   return (
     <div className="relative h-full bg-[var(--color-surface-secondary-default)]">
@@ -57,7 +89,7 @@ function Wizard({ onBack, onCreate, failNext, loading, preset, initial }: Broadc
           <button
             type="button"
             aria-label="Back"
-            onClick={() => (f.dirty ? f.setLeaveOpen(true) : onBack())}
+            onClick={() => (f.dirty && !f.locked ? f.setLeaveOpen(true) : onBack())}
             className="grid size-[24px] cursor-pointer place-items-center"
           >
             <Icon slug="chevron-left" size={24} />
@@ -66,10 +98,19 @@ function Wizard({ onBack, onCreate, failNext, loading, preset, initial }: Broadc
         title={f.editing ? BROADCAST_COPY.edit : BROADCAST_COPY.create}
         actions={
           <>
-            <OutlineButton className="w-[177px]" disabled={loading || (f.editing && !f.changed)} onClick={() => f.saveDraft(body.current)}>
-              Save draft
-            </OutlineButton>
-            <Button className="w-[177px]" disabled={loading} onClick={() => f.submit(body.current)}>
+            {/* Locked (requester, 16 Nov 2026): Save draft turns Retry save, the same
+                update as the drawer's Retry, and Submit waits until it succeeds. */}
+            {f.locked ? (
+              <OutlineButton className="w-[177px]" disabled={loading} onClick={retry}>
+                {BROADCAST_COPY.retrySave}
+                <Icon slug="refresh" size={16} color="currentColor" />
+              </OutlineButton>
+            ) : (
+              <OutlineButton className="w-[177px]" disabled={loading || (f.editing && !f.changed)} onClick={() => f.saveDraft(body.current)}>
+                Save draft
+              </OutlineButton>
+            )}
+            <Button className="w-[177px]" disabled={loading || f.locked} onClick={() => f.submit(body.current)}>
               Submit
             </Button>
           </>
@@ -82,6 +123,14 @@ function Wizard({ onBack, onCreate, failNext, loading, preset, initial }: Broadc
           </div>
         ) : (
           <>
+            {/* Why every field is disabled: the drawer's note, as a page Alert. */}
+            {f.locked && (
+              <Alert
+                appearance="negative"
+                icon={<Icon slug="close-circle" size={24} color="var(--color-icon-negative-default)" />}
+                title={BROADCAST_COPY.updateFailedNote}
+              />
+            )}
             <Section title="Step 1: Basic information">
               <BasicInfo f={f} />
             </Section>
@@ -101,6 +150,32 @@ function Wizard({ onBack, onCreate, failNext, loading, preset, initial }: Broadc
         )}
       </ConsolePage>
       <Dialogs f={f} onBack={onBack} />
+      {retryFailed &&
+        createPortal(
+          <ConfirmDialog
+            anatomy="sectioned"
+            contentType="label-xl"
+            layer="fixed"
+            width={600}
+            title={BROADCAST_COPY.retryFailTitle}
+            cancelLabel="Close"
+            confirmLabel="Try again"
+            onCancel={() => setRetryFailed(false)}
+            onConfirm={retry}
+            onDismiss={() => setRetryFailed(false)}
+            className="z-50"
+          >
+            Please try again
+          </ConfirmDialog>,
+          document.body,
+        )}
+      <ListToast
+        open={!!updated && !!initial}
+        title={BROADCAST_COPY.updatedTitle}
+        description={initial ? BROADCAST_COPY.updatedBody(initial.name) : ''}
+        hold={!!holdToast}
+        onClose={() => onToastClose?.()}
+      />
     </div>
   )
 }

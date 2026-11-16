@@ -102,6 +102,8 @@ export const BROADCAST_COPY = {
     'Some changes were not saved. Retry to finish the update. The broadcast cannot be edited until the update is complete.',
   updateFailedMark: 'Update not completed',
   retry: 'Retry',
+  /* The Edit page's Save draft while locked (requester, 16 Nov 2026: "Retry Save"). */
+  retrySave: 'Retry save',
   retryFailTitle: 'Unable to update the broadcast',
   updatedTitle: 'Broadcast updated',
   updatedBody: (name: string) => `${name} is updated`,
@@ -510,6 +512,9 @@ export type Broadcast = {
    *  stage (BA, 5 Nov 2026). The drawer offers Retry instead of Edit, and the
    *  record cannot be edited until Retry succeeds. */
   updateFailed?: boolean
+  /** With `updateFailed`: the changes that update did not save. The record
+   *  shows what was saved; a successful Retry applies these (16 Nov 2026). */
+  pendingUpdate?: Partial<Omit<Broadcast, 'id' | 'status' | 'updateFailed' | 'pendingUpdate'>>
   content: BroadcastContent
   createdBy: string
   createdAt: string
@@ -566,10 +571,14 @@ export const BROADCASTS: Broadcast[] = [
     recipientColumn: 'MOBILE_NO',
     startMode: 'schedule',
     start: '2026-11-04T10:00',
-    dnd: DEFAULT_DND,
+    /* Saved with Do Not Disturb off; the update that turned it on did not
+       finish, so a successful Retry brings the quiet period in (requester's
+       example, 16 Nov 2026). */
+    dnd: { ...DEFAULT_DND, enabled: false },
     status: 'Draft',
     /* Its last update did not finish (BA, 5 Nov 2026). Composed. */
     updateFailed: true,
+    pendingUpdate: { dnd: DEFAULT_DND },
     success: 0,
     failed: 0,
     content: content('Dear ${CUSTOMER_NAME}, your new debit card will be delivered within 7 days.'),
@@ -842,6 +851,9 @@ export const isCancellable = (b: Broadcast) => b.status === 'Draft' || b.status 
 
 /** A record whose update did not finish cannot be edited until Retry succeeds (BA, 5 Nov 2026). */
 export const isEditable = (b: Broadcast) => b.status === 'Draft' && !b.updateFailed
+
+/** A successful Retry: the unsaved changes land and the record is editable again. */
+export const retryUpdate = ({ pendingUpdate, ...b }: Broadcast): Broadcast => ({ ...b, ...pendingUpdate, updateFailed: false })
 
 /** Recipients not yet attempted: not sent, not failed, not stopped by a system error. */
 export const waitingOf = (b: Broadcast) => Math.max(0, b.recipients - b.success - b.failed - (b.notSent ?? 0))
