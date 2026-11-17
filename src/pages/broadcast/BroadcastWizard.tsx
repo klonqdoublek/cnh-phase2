@@ -123,14 +123,6 @@ function Wizard({
           </div>
         ) : (
           <>
-            {/* Why every field is disabled: the drawer's note, as a page Alert. */}
-            {f.locked && (
-              <Alert
-                appearance="negative"
-                icon={<Icon slug="close-circle" size={24} color="var(--color-icon-negative-default)" />}
-                title={BROADCAST_COPY.updateFailedNote}
-              />
-            )}
             <Section title="Step 1: Basic information">
               <BasicInfo f={f} />
             </Section>
@@ -146,6 +138,19 @@ function Wizard({
                 <DndCard f={f} />
               </div>
             </Section>
+            {/* Why every field is disabled: the drawer's note, pinned right above the
+                footer (requester, 17 Nov 2026; was above Step 1), as the drawer draws it
+                above Retry / Edit. The pattern's footer is a fixed 76, so the band sticks
+                to the bottom of the body instead. */}
+            {f.locked && (
+              <div className="sticky bottom-0 z-[1] -mb-[var(--space-8)] bg-[var(--color-surface-secondary-default)] py-[var(--space-4)]">
+                <Alert
+                  appearance="negative"
+                  icon={<Icon slug="close-circle" size={24} color="var(--color-icon-negative-default)" />}
+                  title={BROADCAST_COPY.updateFailedNote}
+                />
+              </div>
+            )}
           </>
         )}
       </ConsolePage>
