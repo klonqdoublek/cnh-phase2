@@ -7,7 +7,7 @@ import { ConsolePage } from '@/patterns/console-page'
 import { BROADCAST_COPY, type Broadcast } from '@/data/broadcast'
 import type { FormPreset } from '@/data/broadcast-presets'
 import { Dialogs } from './create/Dialogs'
-import { AudienceFile, BasicInfo, ChannelAlert, Delivery, DndCard, MessageContent, Section, noFieldsNote, type FocusRef } from './create/sections'
+import { AudienceFile, BasicInfo, ChannelAlert, Delivery, DndCard, MessageContent, Section, type FocusRef } from './create/sections'
 import { useBroadcastForm } from './create/useBroadcastForm'
 import { PAGE_COLUMN } from './create/fields'
 import { cn } from '@/lib/cn'
@@ -93,7 +93,7 @@ function Wizard({ onBack, onCreate, failNext, loading, preset, initial }: Broadc
             <Section title="Step 2: Validate Audience file">
               <AudienceFile f={f} />
             </Section>
-            <Section title="Step 3: Create broadcast message" note={noFieldsNote(f)} alert={<ChannelAlert f={f} />}>
+            <Section title="Step 3: Create broadcast message" alert={<ChannelAlert f={f} />}>
               <MessageContent f={f} focus={focus} />
             </Section>
             <Section title="Step 4: Delivery Date">
