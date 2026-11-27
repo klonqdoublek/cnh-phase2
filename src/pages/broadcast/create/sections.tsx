@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { UploadZone } from '@/components/upload/UploadZone'
-import { UploadedFile } from '@/components/upload/UploadedFile'
+import { FileUpload } from '@/components/upload/CoreFileUpload'
 import { DateTimeInput } from '@/components/fields/DateTimeInput'
 import { TimeInput } from '@/components/fields/TimeInput'
 import { Alert } from '@/bbl/alert'
@@ -125,8 +124,10 @@ export function BasicInfo({ f }: F) {
 
 /** Service code, recipient type, the upload (its preview under the file) and
  *  the ID column, one under the other at full width (requester, 22 Oct 2026:
- *  top to bottom). The upload is the CMS prototype's zone and file slot
- *  (components/upload) — webds ships no upload control (gap). */
+ *  top to bottom). The upload is the Core Website Design Library File Upload,
+ *  as Import (components/upload/CoreFileUpload; webds ships no upload control,
+ *  gap). No drag and drop (BA Natsinee, 26 Nov 2026): files come from the
+ *  chooser only. Until 27 Nov 2026 it was the CMS prototype's zone and slot. */
 export function AudienceFile({ f }: F) {
   return (
     <FormSectionCard title="Upload Audience file">
@@ -137,24 +138,20 @@ export function AudienceFile({ f }: F) {
         {f.file ? (
           <FileResult f={f} />
         ) : (
-          <UploadZone
-            buttonLabel={BROADCAST_COPY.browse}
-            hint={[BROADCAST_COPY.dropTitle, BROADCAST_COPY.dropHint]}
+          <FileUpload
+            state={f.errors.file ? 'error' : 'default'}
+            title={BROADCAST_COPY.browse}
+            description={
+              <>
+                {BROADCAST_COPY.dropTitle}
+                <br />
+                {BROADCAST_COPY.dropHint}
+              </>
+            }
             accept=".csv,.xlsx,text/csv"
-            /* One file at a time (BA MoM, 29 Oct 2026): a drag of two or more turns the
-               zone Negative with "1 File Only", held after the drop, as Import's zone. */
-            maxFiles={1}
-            tooManyHint={BROADCAST_COPY.oneFile}
-            error={f.tooMany || !!f.errors.file}
-            errorHint={f.tooMany ? BROADCAST_COPY.oneFile : undefined}
             onFiles={f.pick}
-            className="min-h-[164px]"
+            inlineMessage={f.errors.file}
           />
-        )}
-        {f.errors.file && (
-          <InlineMessage appearance="negative" size="s">
-            {f.errors.file}
-          </InlineMessage>
         )}
       </div>
       <ColumnSelect f={f} />
@@ -171,16 +168,11 @@ function FileResult({ f }: F) {
   const bad = !!f.read && !f.read.ok
   return (
     <div className="flex flex-col gap-[var(--space-3)]">
-      <UploadedFile
-        name={file.name}
-        error={bad}
-        meta={
-          f.read
-            ? f.read.ok
-              ? sizeLabel(file.size)
-              : f.read.message
-            : BROADCAST_COPY.checking
-        }
+      <FileUpload
+        state={bad ? 'upload-error' : 'upload-success'}
+        fileName={file.name}
+        fileMetadata={f.read ? (f.read.ok ? sizeLabel(file.size) : undefined) : BROADCAST_COPY.checking}
+        inlineMessage={f.read && !f.read.ok ? f.read.message : undefined}
         onRemove={f.clearFile}
       />
       {f.checking && (
