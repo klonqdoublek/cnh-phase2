@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   BROADCAST_COPY,
+  isEmail,
   DEFAULT_DND,
   EMPTY_CONTENT,
   dndRule,
@@ -43,7 +44,9 @@ export const CHANNEL_FIELDS: Record<Channel, (keyof BroadcastContent)[]> = {
   SMS: ['smsMessage'],
 }
 /** Optional, as on the Template form: only their maximum is checked. */
-const OPTIONAL: (keyof BroadcastContent)[] = ['pushDeeplink', 'emailSenderAddress']
+/* Sender email address is required since 27 Nov 2026 (BA Natsinee; optional
+   from 30 Oct, as the Template form). */
+const OPTIONAL: (keyof BroadcastContent)[] = ['pushDeeplink']
 /** Each message box's maximum — the Template form's TH fields, which draft 2.2
  *  (Figma 85:19401, 15 Oct 2026) copies into the channel cards. */
 export const CONTENT_MAX: Record<keyof BroadcastContent, number> = {
@@ -282,6 +285,7 @@ export function useBroadcastForm({
           if (!OPTIONAL.includes(k)) e[k] = BROADCAST_COPY.required
         }
         else if (textProblem(k, content[k])) e[k] = textProblem(k, content[k])
+        else if (k === 'emailSenderAddress' && !isEmail(content[k])) e[k] = BROADCAST_COPY.invalidEmail
         else if (audience && isMessageBox(k)) {
           /* A field the file has no column for — left behind when the file or
              its ID column changed — would send as typed (requester, 1 Nov 2026). */

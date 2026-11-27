@@ -162,6 +162,7 @@ const CREATE_BROADCAST: Screen = {
     s('#/broadcast/create/draft-no-name', 'Error', 'Name needed for a draft'),
     s('#/broadcast/create/over-max', 'Error', 'Every text field over its maximum'),
     s('#/broadcast/create/unknown-field', 'Error', 'Dynamic field not in the file'),
+    s('#/broadcast/create/invalid-sender-email', 'Error', 'Sender email address not an email'),
     s('#/broadcast/create/no-column', 'Error', 'No ID column selected'),
     s('#/broadcast/create/schedule-empty', 'Error', 'Schedule with no start'),
     s('#/broadcast/create/schedule-past', 'Error', 'Start in the past'),

@@ -42,6 +42,9 @@ export const BROADCAST_COPY = {
   checking: 'Checking file…',
   previewTitle: 'Preview (first 5 rows)',
   required: 'This field is required',
+  /** The audience file's row check, reused for Sender email address (BA
+   *  Natsinee, 27 Nov 2026: required, and its format is checked). */
+  invalidEmail: 'Invalid email address',
   /** Composed (requester, 1 Nov 2026): a `${…}` the audience file has no column
    *  for, e.g. after the file or the ID column changed. */
   unknownField: (tokens: string[]) =>
@@ -94,6 +97,7 @@ export const BROADCAST_COPY = {
 export const MAX_FILE_BYTES = 10485760
 const MOBILE = /^\+?\d{9,15}$/
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const isEmail = (value: string) => EMAIL.test(value.trim())
 
 /* ── audience file ─────────────────────────────────────────────────────── */
 
@@ -187,7 +191,7 @@ export function checkRecipients(audience: Audience, column: string, kind: IdKind
     const errors: string[] = []
     if (!key) errors.push(`${label} is required`)
     else if (kind === 'mobile' && !MOBILE.test(key)) errors.push('Invalid mobile number')
-    else if (kind === 'email' && !EMAIL.test(key)) errors.push('Invalid email address')
+    else if (kind === 'email' && !EMAIL.test(key)) errors.push(BROADCAST_COPY.invalidEmail)
     else if (seen.has(key)) errors.push(DUPLICATE[kind])
     if (key) seen.add(key)
     return { line: i + 2, id, errors }
@@ -475,7 +479,7 @@ const content = (message: string, subject = '', body = message): BroadcastConten
   pushBody: message,
   pushDeeplink: 'bualuang://notification/detail',
   emailSenderName: 'Bangkok Bank',
-  emailSenderAddress: '',
+  emailSenderAddress: 'creditcard.loyalty.programme@bangkokbank.com',
 })
 
 const cis = { recipientType: 'cis' as const, recipientColumn: 'CIS_ID' }

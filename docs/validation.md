@@ -68,7 +68,7 @@ No row or column limit (requester, 4 Nov 2026). No check that the picked column 
 | Email | Email subject | Yes | 255 |
 | Email | Email content | Yes | 2048 |
 | Email | Sender name | Yes | 255 |
-| Email | Sender email address | No | 255 |
+| Email | Sender email address | Yes | 255 |
 | SMS | SMS message | Yes | 800 |
 
 | Rule | Error | Route |
@@ -76,13 +76,14 @@ No row or column limit (requester, 4 Nov 2026). No check that the picked column 
 | No channel switched on (CIS ID only; Email and SMS always have their one channel) | Negative Alert above the cards: *Please enable at least 1 notification channel* | `#/broadcast/create/no-channel` |
 | Required field empty (spaces only count as empty) | *This field is required* | `#/broadcast/create/channel-errors` |
 | Over the maximum | *Maximum N characters allowed.* | `#/broadcast/create/over-max` |
+| Sender email address is not an email (`x@y.z`) | *Invalid email address* (the audience file's row check, reused) | `#/broadcast/create/invalid-sender-email` |
 | A `${FIELD}` with no matching column in the file (message boxes only: Push title, Push message, Email subject, Email content, SMS message) | *${FIELD} is not a column in the audience file* (several: *${A}, ${B} are not columns in the audience file*) | `#/broadcast/create/unknown-field` |
 
-One message per field, in this order: required, then the maximum, then the unknown field.
+One message per field, in this order: required, then the maximum, then the email format (Sender email address only), then the unknown field.
 
 **Characters:** any character is allowed (BA sync, 9 Nov 2026). The V.4.3 allowed list and the forbidden runs (`<#…>`, `<@…>`, `[=…]`, `[#…]`) are not used in Broadcast.
 
-**No format check** on Deep link or Sender email address (requester, 2 Nov 2026, as CNH Template Management V.4.3). Only their length is checked.
+**No format check** on Deep link (requester, 2 Nov 2026, as CNH Template Management V.4.3). Only its length is checked. Sender email address is required and checked as an email since 27 Nov 2026 (BA Natsinee); before that it was optional with no format check, as the Template form, which keeps it that way.
 
 ### Step 4: Select Delivery Date
 

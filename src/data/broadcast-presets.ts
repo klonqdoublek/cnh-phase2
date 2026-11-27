@@ -18,6 +18,7 @@ export const FORM_PRESETS = [
   'draft-no-name',
   'over-max',
   'unknown-field',
+  'invalid-sender-email',
   'no-column',
   'schedule-empty',
   'schedule-past',
@@ -202,7 +203,7 @@ export const filled: FormSeed = {
     pushBody: MESSAGE,
     pushDeeplink: '',
     emailSenderName: 'Bangkok Bank',
-    emailSenderAddress: '',
+    emailSenderAddress: 'creditcard.loyalty.programme@bangkokbank.com',
   },
 }
 
@@ -353,6 +354,9 @@ export function formSeed(preset: FormPreset): FormSeed {
     /* A `${…}` the file has no column for (made up: the file has no POLICY_NO). */
     case 'unknown-field':
       return { ...filled, content: { ...(filled.content as BroadcastContent), emailSubject: 'Special offer for ${POLICY_NO}' }, press: 'submit' }
+    /* Sender email address not an email (BA Natsinee, 27 Nov 2026). */
+    case 'invalid-sender-email':
+      return { ...filled, content: { ...(filled.content as BroadcastContent), emailSenderAddress: 'bangkokbank.com' }, press: 'submit' }
     case 'no-column':
       return { ...filled, column: '', press: 'submit' }
     case 'schedule-empty':
