@@ -99,11 +99,15 @@ One message per field, in this order: required, then the maximum, then the email
 
 ### Save draft
 
-| Rule | Error | Route |
-|---|---|---|
-| Broadcast name required | *Enter a broadcast name to save a draft* (replaces every other error on the form) | `#/broadcast/create/draft-no-name` |
+**Save draft runs every Submit check**, in the same order, then saves a Draft instead of queueing it (BA Natsinee, Figma thread 2026635930, 30 Nov 2026: "Validate all Require field as submit button"; a draft missing them left the Broadcast list's columns blank). Every rule in this file applies, the full file read included. Only the failure dialog's title differs.
 
-Save draft checks nothing else: no maximum, no file read, no channel. A draft can hold a value over its limit; Submit catches it. Open question for the BA.
+| Case | What shows | Route |
+|---|---|---|
+| Any field rule fails | The same errors as Submit, the page scrolls to the first | `#/broadcast/create/draft-errors` |
+| The file cannot be used | *Unable to save the draft*, the reason as the body, **Close** / **Try again** | `#/broadcast/create/draft-file-blocked` |
+| The read or the save fails | *Unable to save the draft*, *Please try again*, **Close** / **Try again** | |
+
+Until 30 Nov 2026 Save draft checked the name only (*Enter a broadcast name to save a draft*, route `draft-no-name`, both removed).
 
 ### System failures
 

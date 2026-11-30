@@ -7,6 +7,8 @@ import type { BroadcastForm } from './useBroadcastForm'
  * file draws (600 wide, Cancel as the outline on the left, the answer filled on
  * the right). */
 export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void }) {
+  /* Save draft runs Submit's checks, so its failures say which button failed. */
+  const failTitle = f.action === 'draft' ? BROADCAST_COPY.draftFailTitle : BROADCAST_COPY.submitFailTitle
   return (
     <>
       {(f.creating || f.readingFile) && (
@@ -52,7 +54,7 @@ export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void })
           /* The job's own failure after Submit, the reason from dev: the system-fail
              dialog with Close / Try again (BA Natsinee and requester, 12 Nov 2026;
              was "The audience file cannot be used" with Close only). */
-          title={BROADCAST_COPY.submitFailTitle}
+          title={failTitle}
           cancelLabel="Close"
           confirmLabel="Try again"
           onCancel={f.closeBlocked}
@@ -70,7 +72,7 @@ export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void })
           contentType="label-xl"
           layer="fixed"
           width={600}
-          title={BROADCAST_COPY.submitFailTitle}
+          title={failTitle}
           cancelLabel="Close"
           confirmLabel="Try again"
           onCancel={() => f.setCheckFailed(false)}
@@ -91,7 +93,7 @@ export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void })
           contentType="label-xl"
           layer="fixed"
           width={600}
-          title={BROADCAST_COPY.submitFailTitle}
+          title={failTitle}
           cancelLabel="Close"
           confirmLabel="Try again"
           onCancel={() => f.setFailed(false)}

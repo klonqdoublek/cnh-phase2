@@ -15,7 +15,8 @@ export const FORM_PRESETS = [
   'no-channel',
   'channel-typing',
   'channel-errors',
-  'draft-no-name',
+  'draft-errors',
+  'draft-file-blocked',
   'over-max',
   'unknown-field',
   'invalid-sender-email',
@@ -180,6 +181,8 @@ export type FormSeed = {
   /** A dialog open on arrival. `checking` is Submit's full read of the file,
    *  held; `blocked` is its result when the file cannot be used. */
   open?: 'checking' | 'blocked' | 'check-fail' | 'submitting' | 'fail' | 'leave'
+  /** The button the open dialog answers: Submit (default) or Save draft. */
+  action?: 'submit' | 'draft'
   /** A button pressed on arrival, to show what it does on this state. */
   press?: 'submit' | 'draft'
   /** Errors an earlier Submit left on the form, held while the user edits. */
@@ -347,7 +350,8 @@ export function formSeed(preset: FormPreset): FormSeed {
       return { ...emailTyped, errors: { file: BROADCAST_COPY.noFile, channels: BROADCAST_COPY.noChannel } }
     case 'channel-errors':
       return { ...emailTyped, press: 'submit' }
-    case 'draft-no-name':
+    /* Save draft runs every Submit check (BA Natsinee, 30 Nov 2026; was the name only). */
+    case 'draft-errors':
       return { press: 'draft' }
     case 'over-max':
       return OVER_MAX
@@ -390,6 +394,8 @@ export function formSeed(preset: FormPreset): FormSeed {
       return { ...filled, open: 'checking' }
     case 'file-blocked':
       return { ...filled, file: { name: 'audience-cis.csv', text: NO_VALID_CSV }, open: 'blocked' }
+    case 'draft-file-blocked':
+      return { ...filled, file: { name: 'audience-cis.csv', text: NO_VALID_CSV }, open: 'blocked', action: 'draft' }
     case 'check-fail':
       return { ...filled, open: 'check-fail' }
     case 'submitting':
