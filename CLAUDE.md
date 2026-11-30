@@ -25,8 +25,8 @@ Headless Chrome on this machine needs `--no-proxy-server`, or every request to t
 
 Hash routes, one per state, the same as the original build — the flow archive and the Task flow button point at them. `src/App.tsx` owns them all.
 
-- Notification management: `#/list`, `#/list/{loading,error,empty}`, `#/list/import[/<state>]` (job states `processing`, `process-failed`, `success` draw on the list in the upload panel, Import direction A), `#/create[/loading|/fail]`, `#/edit/<id>`
-- Import Template: `#/import-template`, `#/import-template/{loading,error,empty,import}`, `#/import-template/view/<id>[/download]` (seeded ids `IMP-0005`…`IMP-0012`; a job from the upload panel is `IMP-J<n>`)
+- Notification management: `#/list`, `#/list/{loading,error,empty}`, `#/list/import[/<state>]` (job states `processing`, `process-failed`, `success` draw on the list with the dialog closed: `processing` holds the Import in progress toast), `#/create[/loading|/fail]`, `#/edit/<id>`
+- Import Template: `#/import-template`, `#/import-template/{loading,error,empty,import}`, `#/import-template/view/<id>[/download]` (seeded ids `IMP-0005`…`IMP-0012`; a submitted job is `IMP-J<n>`)
 - Broadcast: `#/broadcast`, `#/broadcast/{loading,error,empty,submitted,draft-saved,cancelled,download-success,download-failed}`, `#/broadcast/download[/fail]`, `#/broadcast/create[/<preset>|/loading|/fail]`, `#/broadcast/view/<id>[/cancel|/cancel-fail|/download[/fail]]`, `#/broadcast/edit/<id>[/loading|/fail]`
 - `#/login`
 
@@ -42,7 +42,7 @@ Same rules as the CMS prototype:
 - **Every value is a token.** No literal hex. App code imports `cn` from `@/lib/cn` (twMerge); `@/lib/utils` is the installed clsx-only one.
 - No dark mode. Fonts come from webds (`styles/bbl-fonts.css`).
 - CNH's own patterns were measured on this product: `product-shell`, `sign-in-split`, `console-page`, `form-section-card`, `form-field`, `detail-drawer`, `profile-menu`. Prefer them.
-- **File upload is the CMS prototype's** (requester's call, 12 Oct 2026): `src/components/upload/` — `UploadZone` from CMS `EmptyAssetSlot`, `UploadedFile` from CMS `UploadedAssetSlot`. webds ships no upload control (gap). `FilePreviewDialog` from CMS `AssetPreviewModal`. Use these for any new upload; Import takes one file (15 Oct 2026): the zone until a file is picked, then its CMS slot, no Preview (BA, 22 Oct 2026); two or more dropped read "1 File Only" (BA MoM, 29 Oct 2026), over 10 MB reads "Max file size: 10 MB".
+- **File upload is the CMS prototype's** (requester's call, 12 Oct 2026): `src/components/upload/` — `UploadZone` from CMS `EmptyAssetSlot`, `UploadedFile` from CMS `UploadedAssetSlot`. webds ships no upload control (gap). `FilePreviewDialog` from CMS `AssetPreviewModal`. Broadcast uses these. **Import uses the Core Website Design Library File Upload** (`src/components/upload/CoreFileUpload.tsx`, requester, 24 Nov 2026), hand-built because webds does not ship it: one file (15 Oct 2026), no Preview (BA, 22 Oct 2026), **no drag and drop** (BA, 18 Nov 2026), over 10 MB reads "Max file size: 10 MB".
 - **Borrow from CMS before building.** `docs/cms-components.md` lists what CMS hand-built, what CNH copied (and how it differs) and what is still there to borrow. Broadcast's open requirement questions and composed copy live in `docs/broadcast-gaps.md`.
 - Tailwind scans `src/` only (`source('./')` in `src/index.css`), so the 6 MB reference bundle stays out of the build.
 - `noUnusedParameters` is off because the installed `task-flow-view` has an unused map parameter.

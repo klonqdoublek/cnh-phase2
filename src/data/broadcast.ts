@@ -5,6 +5,11 @@
 
 import type { Channel } from './templates'
 
+/** Broadcast's own service codes (requirement update, 9 Nov 2026): only
+ *  BROADCASTNOTI today. More may follow, likely named BROADCAST + the
+ *  service's name. Not Phase 1's template codes (SERVICE_CODE_LOV). */
+export const BROADCAST_SERVICE_CODES = ['BROADCASTNOTI']
+
 export const BROADCAST_COPY = {
   listTitle: 'Broadcast message',
   create: 'Create broadcast',
@@ -35,10 +40,6 @@ export const BROADCAST_COPY = {
   xlsxNotInPrototype: 'This prototype can only read .csv. Save the sheet as .csv and upload it again',
   fileEmpty: 'The file has no recipients',
   checking: 'Checking file…',
-  /* Composed (docs/broadcast-gaps.md): the original build has no dialog for a
-     file that fails the full read on Submit. */
-  fileBlockedTitle: 'The audience file cannot be used',
-  invalidNote: 'Invalid recipients are skipped. Only valid recipients will receive the broadcast.',
   previewTitle: 'Preview (first 5 rows)',
   required: 'This field is required',
   /** Composed (requester, 1 Nov 2026): a `${…}` the audience file has no column
@@ -46,24 +47,14 @@ export const BROADCAST_COPY = {
   unknownField: (tokens: string[]) =>
     `${tokens.join(', ')} ${tokens.length === 1 ? 'is not a column' : 'are not columns'} in the audience file`,
   noColumn: 'Select the column that identifies each recipient',
-  /** PROPOSAL, composed (not in the original build), pending BA (Q15). */
-  wrongColumn: (column: string, holds: 'mobile' | 'email', wanted: 'mobile' | 'email') => {
-    const plural = { mobile: 'mobile numbers', email: 'email addresses' }
-    return `${column} contains ${plural[holds]}. Select the column that contains ${plural[wanted]}`
-  },
   noChannel: 'Please enable at least 1 notification channel',
   msgMax: (n: number) => `Maximum ${n} characters allowed.`,
-  /** CNH Template Management V.4.3 (Figma RcLZ8aSt9F1noVeS94yder 1309:52051),
-   *  the final design's wording (requester, 2 Nov 2026; Korn's build reads
-   *  "You can use these special characters only ~ ฿ ^ _ : . / ?"). */
-  msgCharset: 'We allow Thai, English, Numeric 0-9, and special characters ~ ฿ ^ _ : . / ? only',
   startPast: 'Start must be later than the current time',
   dndNoDay: 'Select at least 1 day',
   dndSame: 'The quiet period cannot start and end at the same time',
   /** Composed (BA / Dev sync, 28 Oct 2026). A Caution while editing; on Submit an
    *  error that blocks it (BA MoM, 29 Oct 2026; was a warning only). */
   dndNeverSends: 'Do Not Disturb covers every day, all day. No message will be sent.',
-  submitTitle: 'Submit this broadcast?',
   submitFailTitle: 'Unable to submit the broadcast',
   createdTitle: 'Broadcast submitted',
   createdBody: (name: string) => `${name} will be sent outside the quiet period`,
@@ -91,7 +82,9 @@ export const BROADCAST_COPY = {
   reportDoneTitle: 'Download Success',
   reportDoneBody: (file: string) => `${file} is saved`,
   /* "Be able to download?" No (requester 22 Oct 2026): Notification
-     management's failure toast, Figma 1:14740. */
+     management's failure copy, Figma 1:14740. Broadcast shows it as a modal
+     with Close / Try again since 12 Nov 2026 (BA Natsinee); Import Template
+     keeps the toast. */
   reportFailTitle: 'Unable to download',
   reportFailBody: 'Please try again',
   /* The status could not be updated: Submit's fail dialog, reworded. */
@@ -194,19 +187,6 @@ const DUPLICATE: Record<IdKind, string> = {
   email: 'Duplicate email address',
 }
 
-/** What a column holds: mobile numbers or email addresses when more than half of
- * its filled values are, so a few bad rows do not hide it; null otherwise (a CIS
- * ID has no fixed format yet). PROPOSAL, pending BA (Q15). */
-export function columnHolds(audience: Audience, column: string): 'mobile' | 'email' | null {
-  const index = audience.headers.indexOf(column)
-  const values = audience.rows.map((row) => (row[index] ?? '').trim()).filter(Boolean)
-  if (index < 0 || !values.length) return null
-  const most = (test: (v: string) => boolean) => values.filter(test).length > values.length / 2
-  if (most((v) => EMAIL.test(v.toLowerCase()))) return 'email'
-  if (most((v) => MOBILE.test(v.replace(/[\s-]/g, '')))) return 'mobile'
-  return null
-}
-
 export type RecipientRow = { line: number; id: string; errors: string[] }
 export type RecipientCheck = { rows: RecipientRow[]; valid: number; invalid: number }
 
@@ -245,21 +225,6 @@ export function checkAudience(audience: Audience, column: string, kind: IdKind):
 
 export const fieldsOf = (audience: Audience | null | undefined, idColumn: string) =>
   (audience?.headers ?? []).filter((h) => h && h !== idColumn).map((column) => ({ column, token: `\${${column}}` }))
-
-/* The free-text rule of CNH Template Management V.4.3 (Figma 1309:52051):
- * Thai, English, 0-9, space and ~ ฿ ^ _ : . / ? only, and never a run that
- * opens with <# or <@ and closes with >, or opens with [= or [# and closes
- * with ]. Deep link and Sender email address skip the character list (URLs,
- * addresses) but not the runs, as the Template form's `rawFormat`.
- * Phase 2 exception (requester, 2 Nov 2026; PROPOSAL, pending BA): a
- * `${COLUMN}` dynamic field and the comma pass too — the deck's own message,
- * "Dear ${CUSTOMER_NAME},", would fail otherwise. A stray `$`, `{` or `}`
- * still fails. The error copy still names the V.4.3 list only. */
-const ALLOWED = /^[฀-๿ a-zA-Z0-9~฿^_:./?,\n\r]*$/
-const FORBIDDEN = [/<#[^>]*>/, /<@[^>]*>/, /\[=[^\]]*\]/, /\[#[^\]]*\]/]
-const ANY_TOKEN = /\$\{[^{}$\s]+\}/g
-export const charsetOk = (text: string, raw = false) =>
-  !FORBIDDEN.some((re) => re.test(text)) && (raw || ALLOWED.test(text.replace(ANY_TOKEN, '')))
 
 /** The `${…}` tokens in a message that name no field of the file, each once. */
 export const unknownTokens = (text: string, fields: { column: string }[]) => {
@@ -328,18 +293,9 @@ export const THREE_PERIOD_DND: Dnd = {
   ],
   timeZone: 'Asia/Bangkok',
 }
-/** Composed (29 Oct 2026): four periods, a lunch break as well as nights and
- *  a weekend kept as two days. */
-export const FOUR_PERIOD_DND: Dnd = {
-  enabled: true,
-  rules: [
-    { id: 'dnd-lunch', days: [1, 2, 3, 4, 5], allDay: false, from: '12:00', to: '13:00' },
-    { id: 'dnd-weeknights', days: [1, 2, 3, 4, 5], allDay: false, from: '20:00', to: '08:00' },
-    { id: 'dnd-saturday', days: [6], allDay: true, from: '00:00', to: '00:00' },
-    { id: 'dnd-sunday', days: [0], allDay: true, from: '00:00', to: '00:00' },
-  ],
-  timeZone: 'Asia/Bangkok',
-}
+/** At most three quiet periods (BA, 6 Nov 2026; was no maximum since 5 Nov):
+ *  Add more period goes away once there are three. */
+export const DND_MAX_PERIODS = 3
 /** `offset` follows the quiet period's time label (design critique, 27 Oct
  *  2026), in place of a Time zone row under the periods. */
 export const TIME_ZONES = [{ value: 'Asia/Bangkok', label: 'Asia/Bangkok (GMT+7)', offset: 'GMT+7' }]
@@ -482,8 +438,8 @@ export type Broadcast = {
   id: string
   name: string
   description: string
-  /** One of Phase 1's service codes, picked from a dropdown on Step 2 (BA &
-   *  Dev feedback, 30 Oct 2026). Fixtures' codes are composed. */
+  /** One of Broadcast's own service codes, picked from a dropdown on Step 2
+   *  (BA & Dev feedback, 30 Oct 2026; Broadcast's own list since 9 Nov 2026). */
   serviceCode: string
   channels: Channel[]
   audienceFile: string
@@ -520,6 +476,13 @@ export type Broadcast = {
   content: BroadcastContent
   createdBy: string
   createdAt: string
+  /** The last edit, the drawer's Updated at (BA, 6 Nov 2026; label 12 Nov
+   *  2026). Absent until someone edits the broadcast: the drawer then reads
+   *  the creation time. */
+  updatedAt?: string
+  /** Who made the last edit, the drawer's Updated by (BA Natsinee, 12 Nov
+   *  2026). Absent until someone edits: the drawer then reads createdBy. */
+  updatedBy?: string
 }
 
 /* The deep link is the Template fixture's; the sender name is composed
@@ -564,7 +527,7 @@ export const BROADCASTS: Broadcast[] = [
     id: 'BC-0012',
     name: 'Card delivery notice',
     description: 'Tell customers their new debit card is on its way.',
-    serviceCode: 'NABATCH',
+    serviceCode: 'BROADCASTNOTI',
     channels: ['SMS'],
     audienceFile: 'card-delivery-mobile.csv',
     audienceText: directFile(420),
@@ -591,7 +554,7 @@ export const BROADCASTS: Broadcast[] = [
     id: 'BC-0011',
     name: 'Fixed deposit maturity reminder',
     description: '',
-    serviceCode: 'NABATCH',
+    serviceCode: 'BROADCASTNOTI',
     channels: ['Email'],
     audienceFile: 'fixed-deposit-email.csv',
     recipients: 350,
@@ -611,7 +574,7 @@ export const BROADCASTS: Broadcast[] = [
     id: 'BC-0010',
     name: 'Mobile number update request',
     description: '',
-    serviceCode: 'NABATCH',
+    serviceCode: 'BROADCASTNOTI',
     channels: ['SMS'],
     audienceFile: 'mobile-update.csv',
     recipients: 150,
@@ -634,7 +597,7 @@ export const BROADCASTS: Broadcast[] = [
     id: 'BC-0009',
     name: 'Loan payment reminder',
     description: '',
-    serviceCode: 'NABATCH',
+    serviceCode: 'BROADCASTNOTI',
     channels: ['Email'],
     audienceFile: 'loan-due-october.csv',
     recipients: 500,
@@ -656,14 +619,23 @@ export const BROADCASTS: Broadcast[] = [
     id: 'BC-0008',
     name: 'Year-end promotion',
     description: '',
-    serviceCode: 'NAMKTBATCH',
+    serviceCode: 'BROADCASTNOTI',
     channels: ['SMS'],
     audienceFile: 'promotion-december.csv',
     recipients: 800,
     ...cis,
     startMode: 'schedule',
     start: '2026-12-01T09:00',
-    dnd: FOUR_PERIOD_DND,
+    /* Four periods until 6 Nov 2026 (the lunch break dropped for the three-period maximum). */
+    dnd: {
+      enabled: true,
+      rules: [
+        { id: 'dnd-weeknights', days: [1, 2, 3, 4, 5], allDay: false, from: '20:00', to: '08:00' },
+        { id: 'dnd-saturday', days: [6], allDay: true, from: '00:00', to: '00:00' },
+        { id: 'dnd-sunday', days: [0], allDay: true, from: '00:00', to: '00:00' },
+      ],
+      timeZone: 'Asia/Bangkok',
+    },
     status: 'Cancelled',
     success: 0,
     failed: 0,
@@ -675,7 +647,7 @@ export const BROADCASTS: Broadcast[] = [
     id: 'BC-0007',
     name: 'November statement notice',
     description: 'Draft for the November statement campaign.',
-    serviceCode: 'NABATCH',
+    serviceCode: 'BROADCASTNOTI',
     channels: ['Email'],
     audienceFile: 'statement-november.csv',
     audienceText: cisFile(640),
@@ -690,12 +662,14 @@ export const BROADCASTS: Broadcast[] = [
     content: content('', 'Your November statement', ''),
     createdBy: 'Panisa R.',
     createdAt: '2026-10-06T09:40',
+    /* Composed (6 Nov 2026): edited after it was saved, so Last update differs. */
+    updatedAt: '2026-10-10T14:05',
   },
   {
     id: 'BC-0006',
     name: 'October Customer Campaign',
     description: 'Send payment confirmation and special offer to selected customers in October.',
-    serviceCode: 'NAMKTBATCH',
+    serviceCode: 'BROADCASTNOTI',
     channels: ['Email', 'SMS', 'Push notification'],
     audienceFile: 'customer_list_october.csv',
     recipients: 1000,
@@ -717,7 +691,7 @@ export const BROADCASTS: Broadcast[] = [
     id: 'BC-0005',
     name: 'Interest rate update',
     description: '',
-    serviceCode: 'NABATCH',
+    serviceCode: 'BROADCASTNOTI',
     channels: ['SMS'],
     audienceFile: 'savings-mobile.csv',
     recipients: 1000,
@@ -741,7 +715,7 @@ export const BROADCASTS: Broadcast[] = [
     id: 'BC-0004',
     name: 'Branch closure notice',
     description: 'Branch BKK-12, closed 10 October.',
-    serviceCode: 'NABATCH',
+    serviceCode: 'BROADCASTNOTI',
     channels: ['Push notification', 'SMS'],
     audienceFile: 'branch-bkk-12.csv',
     recipients: 860,
@@ -763,7 +737,7 @@ export const BROADCASTS: Broadcast[] = [
     id: 'BC-0003',
     name: 'App maintenance',
     description: '',
-    serviceCode: 'NANOTI',
+    serviceCode: 'BROADCASTNOTI',
     channels: ['Push notification'],
     audienceFile: 'mbanking-active.csv',
     recipients: 998,
@@ -784,7 +758,7 @@ export const BROADCASTS: Broadcast[] = [
     id: 'BC-0002',
     name: 'Credit card statement reminder',
     description: '',
-    serviceCode: 'NABATCH',
+    serviceCode: 'BROADCASTNOTI',
     channels: ['Email'],
     audienceFile: 'cc-statement.csv',
     recipients: 1000,
@@ -807,7 +781,7 @@ export const BROADCASTS: Broadcast[] = [
     id: 'BC-0001',
     name: 'Savings interest rate update',
     description: 'Tell savings customers about the new interest rate.',
-    serviceCode: 'NABATCH',
+    serviceCode: 'BROADCASTNOTI',
     channels: ['SMS'],
     audienceFile: 'savings-customers.csv',
     recipients: 1000,

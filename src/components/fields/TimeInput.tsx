@@ -57,9 +57,10 @@ function Column({
   )
 }
 
-/** The hours row's label: 22 tall and 16 over its box (Figma 310:7441). The 4
- *  the installed `FieldRoot` already sets is part of that 16. */
-export const QUIET_PERIOD_LABEL = 'h-[22px] mb-[var(--space-3)]'
+/** The hours row's label: 22 tall and 12 over its box, the same as Weekdays over
+ *  its days (requester, 5 Nov 2026; Figma 310:7441). The 4 the installed
+ *  `FieldRoot` already sets is part of that 12. */
+export const QUIET_PERIOD_LABEL = 'h-[22px] mb-[var(--space-2)]'
 
 /**
  * A time field, `HH:mm`, for the Do Not Disturb quiet period. webds ships no
@@ -80,9 +81,14 @@ export function TimeInput({
   disabled,
   placeholder = 'HH:mm',
   minuteStep = 5,
+  hideLabel,
   className,
 }: {
+  /** Also the box's accessible name, drawn or not. */
   label: string
+  /** The row's own label stands above the boxes (DS team's layout, Figma
+   *  1693:350940), so each box draws none. */
+  hideLabel?: boolean
   /** `HH:mm`, or '' for none. */
   value: string
   onChange: (value: string) => void
@@ -148,9 +154,11 @@ export function TimeInput({
   return (
     <div ref={rootRef} data-error={error ? 'true' : undefined} className={cn('relative w-[220px] min-w-0', className)}>
       <FieldRoot>
-        <FieldLabel className={QUIET_PERIOD_LABEL} colour={disabled ? 'disabled' : 'tertiary'} required={required}>
-          {label}
-        </FieldLabel>
+        {!hideLabel && (
+          <FieldLabel className={QUIET_PERIOD_LABEL} colour={disabled ? 'disabled' : 'tertiary'} required={required}>
+            {label}
+          </FieldLabel>
+        )}
         <div className="relative">
           <button
             type="button"

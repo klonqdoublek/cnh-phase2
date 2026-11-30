@@ -42,16 +42,14 @@ const IMPORT: Screen = {
   states: [
     s('#/list/import', 'Default', 'Import dialog'),
     s('#/list/import/selected', 'Data', 'File selected'),
-    s('#/list/import/drag-replace', 'Data', 'New file dragged over the file'),
     s('#/list/import/uploading', 'Loading', 'Uploading'),
     s('#/list/import/no-file', 'Error', 'Import pressed with no file'),
-    s('#/list/import/too-many', 'Error', 'More than one file dropped'),
     s('#/list/import/too-large', 'Error', 'File over 10 MB'),
     s('#/list/import/failure', 'Error', 'Import failure'),
     s('#/list/import/duplicate', 'Dialog', 'Replace imported templates?'),
-    s('#/list/import/processing', 'Loading', 'Submitted, importing on the server'),
-    s('#/list/import/process-failed', 'Error', 'Import fails on the server (proposal)'),
-    s('#/list/import/success', 'Toast', 'Import done, templates on the list'),
+    s('#/list/import/processing', 'Toast', 'Submitted: Import in progress toast'),
+    s('#/list/import/process-failed', 'Error', 'Import fails on the server (proposal): Error on View import status'),
+    s('#/list/import/success', 'Data', 'Import done, new templates highlighted on the list'),
   ],
 }
 
@@ -119,7 +117,7 @@ const BROADCAST_LIST: Screen = {
     s('#/broadcast/draft-saved', 'Toast', 'Draft saved'),
     s('#/broadcast/cancelled', 'Toast', 'Broadcast cancelled'),
     s('#/broadcast/download-success', 'Toast', 'Download Success'),
-    s('#/broadcast/download-failed', 'Toast', 'Unable to download'),
+    s('#/broadcast/download-failed', 'Dialog', 'Unable to download'),
   ],
 }
 
@@ -169,18 +167,15 @@ const CREATE_BROADCAST: Screen = {
     s('#/broadcast/create/checking', 'Loading', 'Checking file…'),
     s('#/broadcast/create/submitting', 'Loading', 'Submitting'),
     s('#/broadcast/create/file-error', 'Error', 'File cannot be read'),
-    s('#/broadcast/create/wrong-column', 'Error', 'Wrong recipient column (proposal)'),
     s('#/broadcast/create/errors', 'Error', 'Every section marked'),
     s('#/broadcast/create/no-channel', 'Error', 'Step 1 filled, Submit pressed'),
     s('#/broadcast/create/channel-typing', 'Error', 'A channel on and typed in'),
     s('#/broadcast/create/channel-errors', 'Error', 'Channel typed in, Submit pressed'),
     s('#/broadcast/create/draft-no-name', 'Error', 'Name needed for a draft'),
-    s('#/broadcast/create/file-blocked', 'Error', 'The audience file cannot be used'),
+    s('#/broadcast/create/file-blocked', 'Error', 'Unable to submit, file cannot be used'),
     s('#/broadcast/create/check-fail', 'Error', 'Unable to submit, file check failed', true),
     s('#/broadcast/create/fail', 'Error', 'Submit fails on the next press'),
     s('#/broadcast/create/fail-dialog', 'Error', 'Unable to submit'),
-    s('#/broadcast/create/confirm', 'Dialog', 'Submit this broadcast?'),
-    s('#/broadcast/create/confirm-invalid', 'Dialog', 'Submit this broadcast?, invalid rows skipped', true),
     s('#/broadcast/create/leave', 'Dialog', 'Leave this page?'),
   ],
 }
