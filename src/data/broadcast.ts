@@ -63,7 +63,9 @@ export const BROADCAST_COPY = {
   createdBody: (name: string) => `${name} will be sent outside the quiet period`,
   draftTitle: 'Draft saved',
   draftBody: (name: string) => `${name} is saved as a draft`,
-  draftNeedsName: 'Enter a broadcast name to save a draft',
+  /* Save draft runs every Submit check (BA Natsinee, 30 Nov 2026), so its
+     failures read as Notification management's draft ones (TemplateForm). */
+  draftFailTitle: 'Unable to save the draft',
   /* Cancel a draft (19 Oct 2026), or a Queued broadcast (BA MoM, 29 Oct 2026). Composed: the original build has no cancel. */
   cancel: 'Cancel broadcast',
   cancelTitle: 'Cancel this broadcast?',

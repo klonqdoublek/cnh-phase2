@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BROADCAST_COPY,
   isEmail,
@@ -176,6 +176,11 @@ export function useBroadcastForm({
   const [creating, setCreating] = useState(seed.open === 'submitting')
   const [failed, setFailed] = useState(seed.open === 'fail')
   const [failPending, setFailPending] = useState(!!failNext)
+  /** Which button started the checks: Save draft runs Submit's (BA Natsinee,
+   *  30 Nov 2026), then saves a Draft instead of queueing it. */
+  const [action, setAction] = useState<'submit' | 'draft'>(seed.action ?? 'submit')
+  /* The timers read the button through a ref: their closures predate setAction. */
+  const actionRef = useRef(action)
 
   const audience = read && read.ok ? read.audience : null
   const kind = idKind(recipientType)
@@ -349,13 +354,19 @@ export function useBroadcastForm({
     readFile()
   }
 
-  const submit = (root: HTMLElement | null) => {
+  /** Submit and Save draft run the same checks, in the same order (BA
+   *  Natsinee, 30 Nov 2026: "Validate all Require field as submit button";
+   *  a draft missing them left the list's columns blank). */
+  const run = (next: 'submit' | 'draft', root: HTMLElement | null) => {
     if (checking || readingFile) return
+    setAction(next)
+    actionRef.current = next
     const e = validate()
     setErrors(e)
     if (Object.keys(e).length) return scrollToError(root)
     readFile()
   }
+  const submit = (root: HTMLElement | null) => run('submit', root)
 
   const record = (status: BroadcastOwnStatus, checked = check): Omit<Broadcast, 'id'> => ({
     name: name.trim(),
@@ -394,17 +405,14 @@ export function useBroadcastForm({
       /* Submit is accepted into the queue (Queued); the job then reads the file,
          validates it and sends (Processing), and Published ends it (BA Broadcast Job
          Lifecycle, 29 Oct 2026; built 2 Nov 2026). Before, sending now went straight to Processing. */
+      if (actionRef.current === 'draft') return onCreate(record('Draft', checked), 'draft')
       onCreate(record('Queued', checked), 'submit')
     }, CREATE_MS)
   }
 
-  const saveDraft = (root: HTMLElement | null) => {
-    if (!name.trim()) {
-      setErrors({ name: BROADCAST_COPY.draftNeedsName })
-      return scrollToError(root)
-    }
-    onCreate(record('Draft'), 'draft')
-  }
+  /** Save draft = Submit without sending: every check, then the save. Until
+   *  30 Nov 2026 it needed the name only. */
+  const saveDraft = (root: HTMLElement | null) => run('draft', root)
 
   useEffect(() => {
     if (seed.press === 'submit') submit(null)
@@ -478,6 +486,7 @@ export function useBroadcastForm({
     readingFile,
     readFile,
     blocked,
+    action,
     closeBlocked,
     retryBlocked,
     checkFailed,
