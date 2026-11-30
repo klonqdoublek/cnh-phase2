@@ -6,8 +6,9 @@ Routes are hash routes on the dev server (`npm run dev`, http://localhost:5175).
 
 ## How errors behave (Create and Edit broadcast)
 
-- **Checked on Submit.** No rule fires while the user types, including the character limit (requester, 27 Nov 2026; until then a message field over its limit turned red while typing). The counter (`120/100`) always counts, and typing past the limit is allowed.
-- **Errors stay until the next Submit.** Fixing a field does not clear its error. The next Submit checks everything again. This is CNH Phase 1's *Error behavior* (Figma `JjvzdUwg5LlKHDQvo2fny0` 123:95723).
+- **Character limit: live, and again on Submit.** A text field over its maximum (Broadcast name, Description, every message field) turns Error while the user types, and Submit stays blocked until it is fixed. Typing past the limit is allowed; the counter (`120/100`) always counts. The error goes as soon as the text is back within the limit (requester, 30 Nov 2026; 27–30 Nov it showed on Submit only, before 27 Nov message fields were live and Broadcast name and Description on Submit only).
+- **Every other rule is checked on Submit.** Required fields, the file, the ID column, an unknown `${FIELD}`, the schedule and Do Not Disturb fire on Submit only.
+- **Submit errors stay until the next Submit.** Fixing a field does not clear its Submit error. The next Submit checks everything again. This is CNH Phase 1's *Error behavior* (Figma `JjvzdUwg5LlKHDQvo2fny0` 123:95723).
 - **Only a field that goes away drops its error:** a channel card switched off, a quiet period removed, Do Not Disturb switched off, or *Send as soon as possible* picked.
 - **DS states.** A field with an error uses the webds field's own Error states: `Error` (empty), `Error - Typing` (focused with a value) and `Error - Completed` (a value, not focused). The box border and the message turn Negative, the counter stays. No component is restyled for errors.
 - **Scroll.** After a Submit with errors, the page scrolls to the first field with an error (`[data-error="true"]`).
@@ -136,4 +137,4 @@ Code: `src/pages/template/form-spec.ts`, `TemplateForm.tsx`. Transcribed from th
 - Allowed: Thai, English, digits, space, line break and `~ ฿ ^ _ : . / ?`. Forbidden runs `<#…>`, `<@…>`, `[=…]`, `[#…]`. Raw-format fields skip the allowed list but keep the forbidden runs.
 - Edit leaves an unchanged value over its limit alone (saved under an older limit).
 
-Whether Phase 1 moves to Broadcast's rules (length only, on Submit) is not decided.
+Whether Phase 1 moves to Broadcast's rules (length only) is not decided.
