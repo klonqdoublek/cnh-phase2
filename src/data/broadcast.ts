@@ -350,6 +350,16 @@ export function firstSend(t: Date, dnd: Dnd): Date {
 export const fmtDateTime = (d: Date) =>
   `${String(d.getDate()).padStart(2, '0')} ${d.toLocaleString('en-US', { month: 'short' })} ${d.getFullYear()}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 
+/** Broadcast start as the list and the drawer show it. A Draft saved with
+ *  Send as soon as possible has no start yet, so it reads the option's label
+ *  with no date (writer Natdanai, 24 Nov 2026). From Queued on, the submit time
+ *  shows; the drawer adds "(as soon as possible)" (`asapNote`). */
+export const SEND_ASAP = 'Send as soon as possible'
+export const startLabel = (b: Pick<Broadcast, 'status' | 'startMode' | 'start'>, asapNote = false) =>
+  b.status === 'Draft' && b.startMode === 'now'
+    ? SEND_ASAP
+    : `${fmtDateTime(new Date(b.start))}${asapNote && b.startMode === 'now' ? ' (as soon as possible)' : ''}`
+
 export const fmtDays = (days: number[]) => {
   const ordered = DAYS.map((d) => d.day).filter((d) => days.includes(d))
   if (ordered.join() === '1,2,3,4,5') return 'Mon – Fri'

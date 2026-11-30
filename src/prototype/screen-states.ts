@@ -120,6 +120,7 @@ const broadcastDetail = (id: string): Screen => {
     name: `Broadcast ${id}`,
     states: [
       s(view, 'Default', 'Opened', true),
+      ...(b?.status === 'Draft' ? [s(`${view}/asap`, 'Data', 'Saved with Send as soon as possible', true)] : []),
       ...(b && isCancellable(b)
         ? [s(`${view}/cancel-fail`, 'Error', 'Unable to cancel the broadcast', true), s(`${view}/cancel`, 'Dialog', 'Cancel this broadcast?', true)]
         : []),

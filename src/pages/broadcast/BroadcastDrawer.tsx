@@ -10,6 +10,7 @@ import { DetailDrawer } from '@/patterns/detail-drawer'
 import {
   BROADCAST_COPY,
   fmtDateTime,
+  startLabel,
   fmtDnd,
   fmtNumber,
   isCancellable,
@@ -80,12 +81,7 @@ function sectionsOf(b: Broadcast): DrawerSectionSpec[] {
         ['Audience file', b.audienceFile],
         ['Recipient type', RECIPIENT_TYPE_LABEL[b.recipientType]],
         ['Recipient column', b.recipientColumn],
-        [
-          'Broadcast start',
-          b.startMode === 'now'
-            ? `${fmtDateTime(new Date(b.start))} (as soon as possible)`
-            : fmtDateTime(new Date(b.start)),
-        ],
+        ['Broadcast start', startLabel(b, true)],
         ['Do Not Disturb', fmtDnd(b.dnd)],
       ],
     },

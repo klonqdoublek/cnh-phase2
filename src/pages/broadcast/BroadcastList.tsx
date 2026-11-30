@@ -10,7 +10,7 @@ import {
   BROADCAST_SERVICE_CODES,
   BROADCAST_STATUSES,
   STATUS_LABEL,
-  fmtDateTime,
+  startLabel,
   reportReady,
   type Broadcast,
   type BroadcastStatus as BroadcastStatusValue,
@@ -77,7 +77,7 @@ const columnsOf = (onDownload: (b: Broadcast) => void): ListColumn<Broadcast>[] 
   { key: 'name', label: 'Broadcast name', width: 406, cell: (b) => b.name },
   { key: 'serviceCode', label: 'Service code', width: 300, cell: (b) => b.serviceCode },
   { key: 'channel', label: 'Channel', width: 350, wrap: true, cell: (b) => b.channels.join(', ') },
-  { key: 'start', label: 'Broadcast start', width: 275, cell: (b) => fmtDateTime(new Date(b.start)) },
+  { key: 'start', label: 'Broadcast start', width: 275, cell: (b) => startLabel(b) },
   {
     key: 'status',
     label: 'Status',
