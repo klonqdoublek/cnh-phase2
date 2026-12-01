@@ -49,10 +49,12 @@ export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void })
           contentType="label-xl"
           layer="fixed"
           width={600}
-          /* The job's own failure after Submit, the reason from dev: the system-fail
-             dialog with Close / Try again (BA Natsinee and requester, 12 Nov 2026;
-             was "The audience file cannot be used" with Close only). */
-          title={BROADCAST_COPY.submitFailTitle}
+          /* A file the read cannot use: the final design's dialog, Close / Try
+             again (Submit Result master 918:689311, requester 1 Dec 2026; 12 Nov
+             – 1 Dec the system-fail title over the read's reason; before 12 Nov
+             "The audience file cannot be used" with Close only). The reason
+             shows under Upload File once it is closed. */
+          title={BROADCAST_COPY.fileBlockedTitle}
           cancelLabel="Close"
           confirmLabel="Try again"
           onCancel={f.closeBlocked}
@@ -60,7 +62,7 @@ export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void })
           onDismiss={f.closeBlocked}
           className="z-50"
         >
-          {f.blocked}
+          {BROADCAST_COPY.fileBlockedBody}
         </ConfirmDialog>
       )}
 

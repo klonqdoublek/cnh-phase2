@@ -56,6 +56,13 @@ export const BROADCAST_COPY = {
    *  error that blocks it (BA MoM, 29 Oct 2026; was a warning only). */
   dndNeverSends: 'Do Not Disturb covers every day, all day. No message will be sent.',
   submitFailTitle: 'Unable to submit the broadcast',
+  /** A file the read cannot use (no rows, no valid recipient): the final
+   *  design's dialog, Submit Result master 918:689311 (requester, 1 Dec 2026;
+   *  12 Nov – 1 Dec it was `submitFailTitle` over the read's reason). The
+   *  reason itself stays under Upload File after Close. */
+  fileBlockedTitle: 'Unable to proceed',
+  fileBlockedBody:
+    'Please try again. If the issue persists, check whether your file contains valid recipient information and try again.',
   createdTitle: 'Broadcast submitted',
   createdBody: (name: string) => `${name} will be sent outside the quiet period`,
   draftTitle: 'Draft saved',
