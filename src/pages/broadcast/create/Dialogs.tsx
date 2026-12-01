@@ -72,17 +72,18 @@ export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void })
           layer="fixed"
           width={600}
           /* Quiet periods that leave no time to send: the system's answer on
-             Submit or Save draft (BA Natsinee, 12 Nov 2026; was an Alert on the
-             Do Not Disturb card that blocked Submit). Close only: not a system
-             failure, so trying again cannot pass until the quiet time is edited
-             (requester, Figma 801:898412 / 1368:923280, 1 Dec 2026; was Close /
-             Try again). */
-          title={f.dndFail === 'draft' ? BROADCAST_COPY.draftFailTitle : BROADCAST_COPY.submitFailTitle}
-          actions={<Button onClick={f.closeDndFail}>Close</Button>}
+             Submit or Save draft, one dialog for both (BA Natsinee, 12 Nov 2026;
+             was an Alert on the Do Not Disturb card that blocked Submit). One
+             Edit button, no Try again: not a system failure, so trying again
+             cannot pass until the quiet time is edited (requester, 1 Dec 2026,
+             final design 918:687246 / 1370:366449). Edit closes it and brings
+             the Do Not Disturb card into view; Esc or outside just closes. */
+          title={BROADCAST_COPY.dndCoversAllTitle}
+          actions={<Button onClick={f.editDnd}>{BROADCAST_COPY.dndEdit}</Button>}
           onDismiss={f.closeDndFail}
           className="z-50"
         >
-          {BROADCAST_COPY.dndNeverSends}
+          {BROADCAST_COPY.dndCoversAllBody}
         </ConfirmDialog>
       )}
 

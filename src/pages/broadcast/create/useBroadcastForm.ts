@@ -399,6 +399,13 @@ export function useBroadcastForm({
   }
 
   const closeDndFail = () => setDndFail(null)
+  /** Edit on that dialog: back to the Do Not Disturb card. */
+  const editDnd = () => {
+    setDndFail(null)
+    requestAnimationFrame(() =>
+      document.querySelector('[aria-label="Do Not Disturb"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+    )
+  }
 
   useEffect(() => {
     if (seed.press === 'submit') submit(null)
@@ -472,6 +479,7 @@ export function useBroadcastForm({
     readFile,
     dndFail,
     closeDndFail,
+    editDnd,
     blocked,
     closeBlocked,
     retryBlocked,
