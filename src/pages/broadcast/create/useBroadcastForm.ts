@@ -399,13 +399,6 @@ export function useBroadcastForm({
   }
 
   const closeDndFail = () => setDndFail(null)
-  /** Try again sends the same request again. */
-  const retryDndFail = () => {
-    const which = dndFail
-    setDndFail(null)
-    if (which === 'draft') saveDraft(null)
-    else submit(null)
-  }
 
   useEffect(() => {
     if (seed.press === 'submit') submit(null)
@@ -479,7 +472,6 @@ export function useBroadcastForm({
     readFile,
     dndFail,
     closeDndFail,
-    retryDndFail,
     blocked,
     closeBlocked,
     retryBlocked,

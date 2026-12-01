@@ -1,3 +1,4 @@
+import { Button } from '@/bbl/button'
 import { SpinnerLoader } from '@/bbl/building-block-spinner-loader'
 import { ConfirmDialog } from '@/patterns/confirm-dialog'
 import { BROADCAST_COPY } from '@/data/broadcast'
@@ -71,13 +72,13 @@ export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void })
           layer="fixed"
           width={600}
           /* Quiet periods that leave no time to send: the system's answer on
-             Submit or Save draft, the system-fail dialog (BA Natsinee, 12 Nov
-             2026; was an Alert on the Do Not Disturb card that blocked Submit). */
+             Submit or Save draft (BA Natsinee, 12 Nov 2026; was an Alert on the
+             Do Not Disturb card that blocked Submit). Close only: not a system
+             failure, so trying again cannot pass until the quiet time is edited
+             (requester, Figma 801:898412 / 1368:923280, 1 Dec 2026; was Close /
+             Try again). */
           title={f.dndFail === 'draft' ? BROADCAST_COPY.draftFailTitle : BROADCAST_COPY.submitFailTitle}
-          cancelLabel="Close"
-          confirmLabel="Try again"
-          onCancel={f.closeDndFail}
-          onConfirm={f.retryDndFail}
+          actions={<Button onClick={f.closeDndFail}>Close</Button>}
           onDismiss={f.closeDndFail}
           className="z-50"
         >
