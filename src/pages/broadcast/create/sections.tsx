@@ -726,6 +726,9 @@ function Outlook({ f }: F) {
   /* Do Not Disturb that never ends has no start to promise; the system answers
      it on Submit or Save draft (12 Nov 2026). */
   if (f.neverSends) return null
+  /* A scheduled start already past has no sending time to promise: only its
+     error shows (writer Natdanai, Figma comment 2029144214, 1 Dec 2026). */
+  if (f.mode !== 'now' && f.start.getTime() <= Date.now()) return null
   return (
     <Alert
       className={HALF}
