@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { UploadZone } from '@/components/upload/UploadZone'
 import { UploadedFile } from '@/components/upload/UploadedFile'
 import { DateTimeInput } from '@/components/fields/DateTimeInput'
-import { QUIET_PERIOD_LABEL, TimeInput } from '@/components/fields/TimeInput'
+import { TimeInput } from '@/components/fields/TimeInput'
 import { Alert } from '@/bbl/alert'
 import { CardSurface } from '@/bbl/building-block-card-surface'
-import { FieldLabel, FieldRoot } from '@/bbl/field'
+import { FieldLabel } from '@/bbl/field'
 import { SpinnerLoader } from '@/bbl/building-block-spinner-loader'
 import { Icon } from '@/bbl/icon'
 import { IconButton } from '@/bbl/icon-button'
@@ -36,7 +36,7 @@ import {
 } from '@/data/broadcast'
 import { type Channel } from '@/data/templates'
 import { cn } from '@/lib/cn'
-import { Choice, LABEL, MessageEditor, ModeOption, NOTE, Select, Text } from './fields'
+import { Choice, DESCRIPTION_BOX, HALF, LABEL, MessageEditor, ModeOption, NOTE, Select, Text } from './fields'
 import { editBox, type Tint } from './highlight'
 import { MessagePreview } from './preview'
 import { ScrollBox } from './scroll-box'
@@ -91,21 +91,26 @@ export function Section({
 
 export function BasicInfo({ f }: F) {
   return (
-    <FormSectionCard title="General information" rowGap={4}>
+    <FormSectionCard title="General information">
       <Text
         id="name"
         label="Broadcast name"
         required
+        className={HALF}
         value={f.name}
         max={100}
         error={f.errors.name}
         placeholder="e.g. October Customer Campaign"
         onChange={f.setName}
       />
+      {/* Text Area (DS team, 25 Nov 2026; Figma 1693:350959): a fixed 90 box
+          that takes line breaks, no longer the one-line box that grew
+          (Korarit, 4 Nov 2026). */}
       <Text
         id="description"
         label="Description"
-        grow
+        multiline
+        className={cn(HALF, DESCRIPTION_BOX)}
         value={f.description}
         max={250}
         error={f.errors.description}
@@ -127,7 +132,7 @@ export function AudienceFile({ f }: F) {
     <FormSectionCard title="Upload Audience file">
       <ServiceCode f={f} />
       <RecipientType f={f} />
-      <div data-error={f.errors.file ? 'true' : undefined} className="flex min-w-0 flex-col gap-[var(--space-2)]">
+      <div data-error={f.errors.file ? 'true' : undefined} className={cn('flex min-w-0 flex-col gap-[var(--space-2)]', HALF)}>
         <FieldLabel required>Upload File</FieldLabel>
         {f.file ? (
           <FileResult f={f} />
@@ -279,16 +284,18 @@ const RECIPIENT_TYPES: { value: RecipientTypeValue; description: string }[] = [
 
 function RecipientType({ f }: F) {
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--space-2)]">
+    <div className={cn('flex min-w-0 flex-col gap-[var(--space-2)]', HALF)}>
       <FieldLabel required>Select Recipient type</FieldLabel>
-      <div role="radiogroup" aria-label="Recipient type" className="flex gap-[var(--space-2)] py-[var(--space-3)]">
+      {/* One grid column each (DS team, 25 Nov 2026): three equal options,
+          gutter 24, across half the card. */}
+      <div role="radiogroup" aria-label="Recipient type" className="flex gap-[var(--space-6)]">
         {RECIPIENT_TYPES.map((t) => (
           <ModeOption
             key={t.value}
             on={f.recipientType === t.value}
             label={RECIPIENT_TYPE_LABEL[t.value]}
             description={t.description}
-            className="w-[377px]"
+            className="min-w-0 flex-1"
             onSelect={() => f.setRecipientType(t.value)}
           />
         ))}
@@ -305,7 +312,7 @@ function ServiceCode({ f }: F) {
   return (
     <Select
       label="Service code"
-      className="w-[456px]"
+      className={HALF}
       required
       value={f.serviceCode}
       options={BROADCAST_SERVICE_CODES}
@@ -324,7 +331,7 @@ function ColumnSelect({ f }: F) {
   return (
     <Select
       label={label}
-      className="w-[456px]"
+      className={HALF}
       required
       value={f.column}
       options={f.audience?.headers ?? []}
@@ -563,7 +570,7 @@ function ChannelBody({ children }: { children: [React.ReactNode, React.ReactNode
     return () => observer.disconnect()
   }, [])
   return (
-    <div className="grid min-h-[270px] grid-cols-2 items-stretch gap-[var(--space-6)]">
+    <div className="grid min-h-[270px] grid-cols-1 items-stretch min-[768px]:grid-cols-2 gap-[var(--space-6)]">
       <div ref={fields} className="flex min-w-0 flex-col gap-[var(--space-4)]">
         {children[0]}
       </div>
@@ -658,7 +665,7 @@ function ChannelFields({
 export function Delivery({ f }: F) {
   return (
     <FormSectionCard title="Select Delivery Date">
-      <div role="radiogroup" aria-label="When to send" className="flex flex-col gap-[var(--space-10)] py-[var(--space-3)]">
+      <div role="radiogroup" aria-label="When to send" className={cn('flex flex-col gap-[var(--space-6)]', HALF)}>
         <ModeOption
           on={f.mode === 'now'}
           label="Send as soon as possible"
@@ -679,7 +686,7 @@ export function Delivery({ f }: F) {
           2026). No End date (BA MoM, 29 Oct 2026; 14–29 Oct an optional End
           sat on the right, BA's Q2 answer). */}
       {f.mode === 'schedule' && (
-        <div className="grid grid-cols-2 items-start gap-[var(--space-6)]">
+        <div className="grid grid-cols-1 items-start gap-[var(--space-6)] min-[768px]:grid-cols-2">
           {/* One field, as CMS's Effective date: webds' Date Time Picker. The
               form still keeps the date and the time apart. */}
           <DateTimeInput
@@ -706,11 +713,12 @@ export function Delivery({ f }: F) {
 /** When sending actually starts, given the quiet period. */
 function Outlook({ f }: F) {
   if (!f.start || !f.first) return null
-  /* Do Not Disturb that never ends has no start to promise; its warning is the
-     Do Not Disturb card's or the confirm dialog's (28 Oct 2026). */
+  /* Do Not Disturb that never ends has no start to promise; the system answers
+     it on Submit or Save draft (12 Nov 2026). */
   if (f.neverSends) return null
   return (
     <Alert
+      className={HALF}
       appearance="brand"
       icon={<Icon slug="information" size={24} color="var(--color-icon-highlight-default)" />}
       /* Title, not Description: the Figma Alert has no switch to hide its Title,
@@ -729,29 +737,6 @@ function Outlook({ f }: F) {
 
 /* ── DND (its own card under Delivery Date) ──────────────────────────────── */
 
-/** Do Not Disturb that covers every day, all day (BA / Dev sync, 28 Oct
- *  2026): an Alert, Title only, as the Delivery card's Outlook, on the Do Not
- *  Disturb card as soon as the periods add up. Caution while editing; once
- *  Submit is pressed it is the error that blocks it and turns Negative, as the
- *  channel cards' Alert does (BA MoM and requester, 29 Oct 2026: Submit is
- *  never disabled; 28–29 Oct a warning only, on the card or in the confirm
- *  dialog, switched by a `?dndw=` Prototype control option). */
-function NeverSendsAlert({ error }: { error: boolean }) {
-  return error ? (
-    <Alert
-      appearance="negative"
-      icon={<Icon slug="close-circle" size={24} color="var(--color-icon-negative-default)" />}
-      title={BROADCAST_COPY.dndNeverSends}
-    />
-  ) : (
-    <Alert
-      appearance="caution"
-      icon={<Icon slug="caution" size={24} color="var(--color-icon-caution-default)" />}
-      title={BROADCAST_COPY.dndNeverSends}
-    />
-  )
-}
-
 /** One quiet period on two rows: its days, then its hours or All day (Figma
  *  310:7441), 32 apart (requester, 5 Nov 2026). Its trash is
  *  the card's, in the top-right corner. */
@@ -760,8 +745,9 @@ function DndRuleRow({ f, rule, index }: F & { rule: DndRule; index: number }) {
   const daysError = f.errors[`dndDays:${rule.id}`]
   const timeError = f.errors[`dndTime:${rule.id}`]
   const which = f.dnd.rules.length > 1 ? ` ${index + 1}` : ''
+  const fromLabel = `Quiet period from (${TIME_ZONES.find((z) => z.value === f.dnd.timeZone)?.offset ?? f.dnd.timeZone})`
   return (
-    <div className="flex flex-col items-start gap-[var(--space-8)]">
+    <div className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-6)]">
       <div data-error={daysError ? 'true' : undefined} className="flex min-w-0 flex-col gap-[var(--space-3)]">
         <span className="type-label-xl text-[var(--color-text-tertiary-default)]">Weekdays</span>
         <div className="flex flex-wrap items-center gap-[var(--space-6)]">
@@ -785,21 +771,38 @@ function DndRuleRow({ f, rule, index }: F & { rule: DndRule; index: number }) {
           </InlineMessage>
         )}
       </div>
-      <div data-error={timeError ? 'true' : undefined} className="flex min-w-0 flex-col gap-[var(--space-2)]">
-        <div className="flex items-start gap-[var(--space-4)]">
+      {/* The row's label, then All day on its own line, then the two boxes
+          sharing half the card (DS team's layout, Figma 1693:350940, 25 Nov
+          2026; All day sat after the boxes until then). Rows 24 apart, as the
+          frame draws them (was 32, requester, 5 Nov 2026). */}
+      <div data-error={timeError ? 'true' : undefined} className={cn('flex min-w-0 flex-col gap-[var(--space-3)]', HALF)}>
+        <FieldLabel className="h-[22px]" colour={off ? 'disabled' : 'tertiary'}>
+          {fromLabel}
+        </FieldLabel>
+        <Choice
+          kind="checkbox"
+          label="All day"
+          ariaLabel={`Quiet period${which} all day`}
+          disabled={off}
+          on={rule.allDay}
+          onChange={(allDay) => f.setDndRule(rule.id, { allDay })}
+        />
+        {/* On Device S (under 768) the boxes stack, "to" between them: side by
+            side they are too narrow to show a time. */}
+        <div className="flex flex-col gap-[var(--space-2)] min-[768px]:flex-row min-[768px]:items-start min-[768px]:gap-[var(--space-4)]">
           <TimeInput
-            label={`Quiet period from (${TIME_ZONES.find((z) => z.value === f.dnd.timeZone)?.offset ?? f.dnd.timeZone})`}
+            label={fromLabel}
+            hideLabel
+            className="flex-1"
             value={rule.allDay ? '' : rule.from}
             disabled={off || rule.allDay}
             onChange={(v) => f.setDndRule(rule.id, { from: v })}
           />
-          <BesideField>
-            <span className="type-body-m text-[var(--color-text-secondary-default)]">to</span>
-          </BesideField>
-          {/* The original draws no label here, only the room for one, so the two
-              boxes share a line. */}
+          <span className="flex shrink-0 items-center type-body-m text-[var(--color-text-secondary-default)] min-[768px]:h-[56px]">to</span>
           <TimeInput
-            label=" "
+            label={`Quiet period${which} to`}
+            hideLabel
+            className="flex-1"
             value={rule.allDay ? '' : rule.to}
             disabled={off || rule.allDay}
             onChange={(v) => f.setDndRule(rule.id, { to: v })}
@@ -807,16 +810,6 @@ function DndRuleRow({ f, rule, index }: F & { rule: DndRule; index: number }) {
                box so the row keeps its width. */
             hint={endsNextDay(rule) ? 'Next Day' : undefined}
           />
-          <BesideField>
-            <Choice
-              kind="checkbox"
-              label="All day"
-              ariaLabel={`Quiet period${which} all day`}
-              disabled={off}
-              on={rule.allDay}
-              onChange={(allDay) => f.setDndRule(rule.id, { allDay })}
-            />
-          </BesideField>
         </div>
         {timeError && (
           <InlineMessage appearance="negative" size="xs">
@@ -825,17 +818,6 @@ function DndRuleRow({ f, rule, index }: F & { rule: DndRule; index: number }) {
         )}
       </div>
     </div>
-  )
-}
-
-/** What sits beside the time boxes, set under an empty label on a 56-tall line
- *  so it stays level with the boxes when the To box carries a hint under it. */
-function BesideField({ className, children }: { className?: string; children: React.ReactNode }) {
-  return (
-    <FieldRoot className="w-auto shrink-0">
-      <FieldLabel className={QUIET_PERIOD_LABEL}> </FieldLabel>
-      <span className={cn('flex h-[56px] items-center', className)}>{children}</span>
-    </FieldRoot>
   )
 }
 
@@ -892,11 +874,6 @@ export function DndCard({ f }: F) {
           {dnd.rules.length > 1 && <RemoveRule f={f} id={rule.id} which={` ${i + 1}`} />}
         </CardSurface>
       ))}
-      {f.neverSends && (
-        <div data-error={f.errors.dnd ? 'true' : undefined}>
-          <NeverSendsAlert error={!!f.errors.dnd} />
-        </div>
-      )}
       {/* Gone at the maximum, three periods (BA, 6 Nov 2026; requester picked
           hiding over a disabled button, the note above says why). */}
       {dnd.rules.length < DND_MAX_PERIODS && (
