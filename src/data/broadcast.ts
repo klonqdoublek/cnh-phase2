@@ -29,8 +29,6 @@ export const BROADCAST_COPY = {
      "and 1,000 recipients" dropped by the BA's MoM, 29 Oct 2026. The file has
      no row or column limit (requester, 4 Nov 2026). */
   dropHint: 'CSV or XLSX, up to 10 MB',
-  /* Two or more files dropped at once (BA MoM, 29 Oct 2026): CMS's copy, as Import reads. */
-  oneFile: '1 File Only',
   browse: 'Choose file',
   sample: 'Download sample file',
   noFile: 'Upload an audience file to continue',
@@ -65,6 +63,13 @@ export const BROADCAST_COPY = {
   dndCoversAllBody: 'Please edit the quiet time',
   dndEdit: 'Edit',
   submitFailTitle: 'Unable to submit the broadcast',
+  /** A file the read cannot use (no rows, no valid recipient): the final
+   *  design's dialog, Submit Result master 918:689311 (requester, 1 Dec 2026;
+   *  12 Nov – 1 Dec it was `submitFailTitle` over the read's reason). The
+   *  reason itself stays under Upload File after Close. */
+  fileBlockedTitle: 'Unable to proceed',
+  fileBlockedBody:
+    'Please try again. If the issue persists, check whether your file contains valid recipient information and try again.',
   /* Composed, PROPOSAL (dev challenge, 3 Dec 2026): Edit reached for a broadcast that is
      no longer a Draft — opened by link, or submitted by someone else while this page was open. */
   notEditableTitle: 'Unable to edit the broadcast',
@@ -81,9 +86,9 @@ export const BROADCAST_COPY = {
   cancel: 'Cancel broadcast',
   cancelTitle: 'Cancel this broadcast?',
   cancelBody: (name: string) => `${name} will not be sent, and it cannot be edited again.`,
-  cancelKeep: 'Keep draft',
-  /* A Queued broadcast is no draft (29 Oct 2026). Composed. */
-  cancelKeepQueued: 'Keep broadcast',
+  /* Draft and Queued share one dialog, Keep broadcast (BA Natsinee, 12 Nov 2026;
+     Draft read Keep draft, Queued Keep broadcast since 29 Oct). Composed. */
+  cancelKeep: 'Keep broadcast',
   cancelledTitle: 'Broadcast cancelled',
   cancelledBody: (name: string) => `${name} is cancelled`,
   /* Download report from a list row or the drawer (22 Oct 2026), through
