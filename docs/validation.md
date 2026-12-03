@@ -78,7 +78,7 @@ No row or column limit (requester, 4 Nov 2026). No check that the picked column 
 | Required field empty (spaces only count as empty) | *This field is required* | `#/broadcast/create/channel-errors` |
 | Over the maximum | *Maximum N characters allowed.* | `#/broadcast/create/over-max` |
 | Sender email address is not an email (`x@y.z`) | *Invalid email address* (the audience file's row check, reused) | `#/broadcast/create/invalid-sender-email` |
-| A `${FIELD}` with no matching column in the file (message boxes only: Push title, Push message, Email subject, Email content, SMS message) | *${FIELD} is not a column in the audience file* (several: *${A}, ${B} are not columns in the audience file*) | `#/broadcast/create/unknown-field` |
+| A `${FIELD}` with no matching column in the file (message boxes only: Push title, Push message, Email subject, Email content, SMS message) | *${FIELD} not match any column in the uploaded file* (several in one line, joined by commas: *${A}, ${B}, ${C} not match any column in the uploaded file*) | `#/broadcast/create/unknown-field` |
 
 One message per field, in this order: required, then the maximum, then the email format (Sender email address only), then the unknown field.
 

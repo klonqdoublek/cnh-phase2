@@ -48,10 +48,10 @@ export const BROADCAST_COPY = {
   /** The audience file's row check, reused for Sender email address (BA
    *  Natsinee, 27 Nov 2026: required, and its format is checked). */
   invalidEmail: 'Invalid email address',
-  /** Composed (requester, 1 Nov 2026): a `${…}` the audience file has no column
-   *  for, e.g. after the file or the ID column changed. */
-  unknownField: (tokens: string[]) =>
-    `${tokens.join(', ')} ${tokens.length === 1 ? 'is not a column' : 'are not columns'} in the audience file`,
+  /** A `${…}` the audience file has no column for, e.g. after the file or the
+   *  ID column changed. The final design's line (Submit Result 918:858231); several
+   *  join with commas in one line (requester with writer Natdanai, 3 Dec 2026). */
+  unknownField: (tokens: string[]) => `${tokens.join(', ')} not match any column in the uploaded file`,
   noColumn: 'Select the column that identifies each recipient',
   noChannel: 'Please enable at least 1 notification channel',
   msgMax: (n: number) => `Maximum ${n} characters allowed.`,
