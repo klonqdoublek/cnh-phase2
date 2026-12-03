@@ -30,6 +30,7 @@ export const FORM_PRESETS = [
   'dnd-all-week',
   'dnd-all-week-hours',
   'dnd-all-week-submit',
+  'dnd-all-week-draft',
   'large-file',
   'long-message',
   'long-message-email',
@@ -179,8 +180,9 @@ export type FormSeed = {
   start?: { inDays: number; time: string }
   dnd?: Dnd
   /** A dialog open on arrival. `checking` is Submit's full read of the file,
-   *  held; `blocked` is its result when the file cannot be used. */
-  open?: 'checking' | 'blocked' | 'check-fail' | 'submitting' | 'fail' | 'leave'
+   *  held; `blocked` is its result when the file cannot be used; `dnd-submit` /
+   *  `dnd-draft` the system's answer to quiet periods that leave no time to send. */
+  open?: 'checking' | 'blocked' | 'check-fail' | 'submitting' | 'fail' | 'leave' | 'dnd-submit' | 'dnd-draft'
   /** The button the open dialog answers: Submit (default) or Save draft. */
   action?: 'submit' | 'draft'
   /** A button pressed on arrival, to show what it does on this state. */
@@ -379,9 +381,12 @@ export function formSeed(preset: FormPreset): FormSeed {
       return { ...filled, dnd: ALL_WEEK_DND }
     case 'dnd-all-week-hours':
       return { ...filled, dnd: ALL_WEEK_HOURS_DND }
-    /* Submit pressed: the Alert turns Negative and blocks it (BA MoM, 29 Oct 2026). */
+    /* Submit or Save draft pressed: the system answers Unable to submit / Unable
+       to save (BA Natsinee, 12 Nov 2026; was the card's Alert turning Negative). */
     case 'dnd-all-week-submit':
-      return { ...filled, dnd: ALL_WEEK_DND, errors: { dnd: BROADCAST_COPY.dndNeverSends } }
+      return { ...filled, dnd: ALL_WEEK_DND, open: 'dnd-submit' }
+    case 'dnd-all-week-draft':
+      return { ...filled, dnd: ALL_WEEK_DND, open: 'dnd-draft' }
     case 'large-file':
       return { ...filled, file: { name: 'audience-cis-large.csv', text: LARGE_CSV } }
     case 'long-message':
