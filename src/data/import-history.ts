@@ -210,5 +210,8 @@ export function importReportCsv(r: ImportRecord): string {
 
 export const importReportName = (r: ImportRecord) => `${r.fileName.replace(/\.[^.]+$/, '')}-import-report.csv`
 
-/** Download report is offered on a Published import once its report is generated. */
-export const reportOffered = (r: ImportRecord) => r.status === 'Published'
+/**
+ * Download report is offered on a Published import with failed rows, once its report is
+ * generated. An import where nothing failed has no report (BA Natsinee, 6 Nov 2026).
+ */
+export const reportOffered = (r: ImportRecord) => r.status === 'Published' && r.failed.length > 0
