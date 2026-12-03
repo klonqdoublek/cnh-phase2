@@ -36,3 +36,45 @@
     transform: translateX(300%);
   }
 }
+
+/* Create / Edit broadcast: the page column on the layout grid, for the body
+   and the footer alike (`PAGE_COLUMN` in pages/broadcast/create/fields.tsx).
+   Device L, M and S come from the webds Responsive collection (`--grid-*`,
+   redefined per breakpoint in tokens.css). Over 1440 is the DS team's 1920
+   frame (Figma 1693:350940, confirmed 3 Dec 2026): 8 columns, margin 32,
+   gutter 24. The Responsive collection has no tier for it (gap), so those
+   three numbers are written here. The span is a column count, not a size.
+   Unlayered, so it beats the console-page pattern in `@layer webds`. */
+.broadcast-page-grid {
+  --page-columns: var(--grid-columns);
+  --page-gutter: var(--grid-gutter);
+  --page-margin: var(--grid-margin);
+  --page-span: 10;
+}
+@media (max-width: 1023px) {
+  .broadcast-page-grid {
+    --page-span: var(--grid-columns);
+  }
+}
+@media (min-width: 1441px) {
+  .broadcast-page-grid {
+    --page-columns: 8;
+    --page-gutter: var(--space-6);
+    --page-margin: var(--space-8);
+    --page-span: 6;
+  }
+}
+.broadcast-page-grid .webds-pattern-console-page-6,
+.broadcast-page-grid .webds-pattern-console-page-8 {
+  padding-inline: var(--page-margin);
+}
+/* `span` columns and the gutters between them; 100% is the frame less its
+   margins on both the body and the footer. */
+.broadcast-page-grid .webds-pattern-console-page-7,
+.broadcast-page-grid .webds-pattern-console-page-9 {
+  width: calc(
+    (100% - (var(--page-columns) - 1) * var(--page-gutter)) * var(--page-span) / var(--page-columns) +
+      (var(--page-span) - 1) * var(--page-gutter)
+  );
+  padding-inline: 0;
+}
