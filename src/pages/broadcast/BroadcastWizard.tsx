@@ -19,6 +19,15 @@ export type BroadcastWizardProps = {
   /** Edit: the Draft reopened, saved back under its own id. */
   initial?: Broadcast
   failNext?: boolean
+  /** Edit (`…/changed`): the next Save draft or Submit finds the broadcast submitted by someone else. */
+  changedNext?: boolean
+  /** `…/changed-dialog`: that Unable to edit held open over the filled form (task flow screen). */
+  changedHeld?: boolean
+  /** Edit opened for a broadcast that is no longer a Draft (by link): the loading
+   *  body under the Unable to edit dialog, no data shown (dev, 3 Dec 2026). */
+  notEditable?: boolean
+  /** Unable to edit's one button: back to the list, that broadcast's drawer open (dev). */
+  onNotEditable?: () => void
   /** `…/loading`: the page while the form (or the draft) loads. */
   loading?: boolean
   preset?: FormPreset
@@ -29,8 +38,9 @@ export type BroadcastWizardProps = {
 /**
  * Create / Edit broadcast — one page, four steps, the actions pinned below.
  * The frame is webds `console-page` (CNH's own: 82 header with a back mark,
- * a column of 6 of the frame's 8 grid columns — 1386 at 1920, was 1280 until
- * the DS team's layout, 25 Nov 2026 — scrolling in px 80 / py 32, a 76
+ * a column on the layout grid — 6 of 8 columns over 1440 (1386 at 1920, was
+ * 1280 until the DS team's layout, 25 Nov 2026), the webds `--grid-*` tokens
+ * below that (3 Dec 2026), see `PAGE_COLUMN` — scrolling at py 32, a 76
  * footer on the same column); each step is its
  * `FormStep`. Layout and step copy are draft 2.2 webds-matched (Figma
  * 85:19401, 15 Oct 2026): the channels moved from checkboxes onto their own
@@ -40,15 +50,19 @@ export type BroadcastWizardProps = {
  * audience step into its own Step 3, the channel cards standing on the page
  * as CNH Phase 1's Step 2 (requester, 5 Nov 2026); Delivery Date is Step 4.
  */
+/** 177 wide; on Device S (under 768) the two share the footer's width. */
+const FOOTER_BUTTON = 'w-[177px] max-[767px]:w-auto max-[767px]:min-w-0 max-[767px]:flex-1'
+
 export function BroadcastWizard(props: BroadcastWizardProps) {
   /* The Prototype control's file size reseeds the form, so it remounts. */
   const columns = useColumns()
   return <Wizard key={columns} {...props} />
 }
 
-function Wizard({ onBack, onCreate, failNext, loading, preset, initial }: BroadcastWizardProps) {
+function Wizard({ onBack, onCreate, failNext, changedNext, changedHeld, notEditable, onNotEditable, loading: loadingProp, preset, initial }: BroadcastWizardProps) {
   const columns = useColumns()
-  const f = useBroadcastForm({ onCreate, failNext, preset, initial, adaptSeed: seedWithColumns(columns) })
+  const f = useBroadcastForm({ onCreate, failNext, changedNext, changedHeld, preset, initial, adaptSeed: seedWithColumns(columns) })
+  const loading = loadingProp || notEditable
   const body = useRef<HTMLDivElement>(null)
   const focus: FocusRef = useRef(null)
 
@@ -71,10 +85,10 @@ function Wizard({ onBack, onCreate, failNext, loading, preset, initial }: Broadc
         title={f.editing ? BROADCAST_COPY.edit : BROADCAST_COPY.create}
         actions={
           <>
-            <OutlineButton className="w-[177px]" disabled={loading || (f.editing && !f.changed)} onClick={() => f.saveDraft(body.current)}>
+            <OutlineButton className={FOOTER_BUTTON} disabled={loading || (f.editing && !f.changed)} onClick={() => f.saveDraft(body.current)}>
               Save draft
             </OutlineButton>
-            <Button className="w-[177px]" disabled={loading} onClick={() => f.submit(body.current)}>
+            <Button className={FOOTER_BUTTON} disabled={loading} onClick={() => f.submit(body.current)}>
               Submit
             </Button>
           </>
@@ -105,7 +119,7 @@ function Wizard({ onBack, onCreate, failNext, loading, preset, initial }: Broadc
           </>
         )}
       </ConsolePage>
-      <Dialogs f={f} onBack={onBack} />
+      <Dialogs f={f} onBack={onBack} notEditable={notEditable} onNotEditable={onNotEditable ?? onBack} />
     </div>
   )
 }
