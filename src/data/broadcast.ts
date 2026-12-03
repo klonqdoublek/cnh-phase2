@@ -43,7 +43,7 @@ export const BROADCAST_COPY = {
   xlsxNotInPrototype: 'This prototype can only read .csv. Save the sheet as .csv and upload it again',
   fileEmpty: 'The file has no recipients',
   checking: 'Checking file…',
-  previewTitle: 'Preview (first 5 rows)',
+  previewTitle: 'File preview (first 5 rows)',
   required: 'This field is required',
   /** The audience file's row check, reused for Sender email address (BA
    *  Natsinee, 27 Nov 2026: required, and its format is checked). */

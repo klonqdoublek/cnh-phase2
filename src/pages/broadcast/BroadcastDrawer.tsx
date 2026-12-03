@@ -78,16 +78,18 @@ function sectionsOf(b: Broadcast): DrawerSectionSpec[] {
           },
         ]),
     {
-      title: 'Broadcast details',
+      /* Create's order and the final design's labels (Draft drawer 656:437995;
+         requester, 1 Dec 2026, answering writer Natdanai): type, then file, then column. */
+      title: 'Broadcast information',
       icon: 'calendar',
       rows: [
         ['Description', b.description],
         ['Service code', b.serviceCode],
-        ['Audience file', b.audienceFile],
-        ['Recipient type', RECIPIENT_TYPE_LABEL[b.recipientType]],
-        ['Recipient column', b.recipientColumn],
-        ['Broadcast start', startLabel(b, true)],
-        ['Do Not Disturb', fmtDnd(b.dnd)],
+        ['Recipient identification type', RECIPIENT_TYPE_LABEL[b.recipientType]],
+        ['Uploaded recipient information', b.audienceFile],
+        ['Column name', b.recipientColumn],
+        ['Broadcast time', startLabel(b, true)],
+        ['Quiet time', fmtDnd(b.dnd)],
       ],
       /* A Draft whose update did not finish (BA, 5 Nov 2026): Negative, Retry in the footer.
          Kept when the blue notes went (9 Nov 2026): it is a red box, as Error's. */
