@@ -60,6 +60,13 @@ export const BROADCAST_COPY = {
   dndCoversAllBody: 'Please edit the quiet time',
   dndEdit: 'Edit',
   submitFailTitle: 'Unable to submit the broadcast',
+  /** A file the read cannot use (no rows, no valid recipient): the final
+   *  design's dialog, Submit Result master 918:689311 (requester, 1 Dec 2026;
+   *  12 Nov – 1 Dec it was `submitFailTitle` over the read's reason). The
+   *  reason itself stays under Upload File after Close. */
+  fileBlockedTitle: 'Unable to proceed',
+  fileBlockedBody:
+    'Please try again. If the issue persists, check whether your file contains valid recipient information and try again.',
   /* Composed, PROPOSAL (dev challenge, 3 Dec 2026): Edit reached for a broadcast that is
      no longer a Draft — opened by link, or submitted by someone else while this page was open. */
   notEditableTitle: 'Unable to edit the broadcast',
