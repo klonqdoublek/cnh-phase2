@@ -254,20 +254,22 @@ export function ModeOption({
   label,
   description,
   onSelect,
+  disabled,
   className,
 }: {
   on: boolean
   label: string
   description: string
   onSelect: () => void
+  disabled?: boolean
   className?: string
 }) {
   return (
-    <label className={cn('flex min-w-0 cursor-pointer items-start gap-[var(--space-2)]', className)}>
-      <RadioButton selected={on} onClick={onSelect} aria-label={label} />
+    <label className={cn('flex min-w-0 items-start gap-[var(--space-2)]', disabled ? 'cursor-default' : 'cursor-pointer', className)}>
+      <RadioButton selected={on} disabled={disabled} onClick={onSelect} aria-label={label} />
       <span className="flex flex-col">
-        <span className={LABEL}>{label}</span>
-        <span className={NOTE}>{description}</span>
+        <span className={cn(LABEL, disabled && 'text-[var(--color-text-disabled-default)]')}>{label}</span>
+        <span className={cn(NOTE, disabled && 'text-[var(--color-text-disabled-default)]')}>{description}</span>
       </span>
     </label>
   )

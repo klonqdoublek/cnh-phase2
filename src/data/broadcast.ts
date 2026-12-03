@@ -115,6 +115,19 @@ export const BROADCAST_COPY = {
   reportFailBody: 'Please try again',
   /* The status could not be updated: Submit's fail dialog, reworded. */
   cancelFailTitle: 'Unable to cancel the broadcast',
+  /* A Draft whose last update did not finish every stage (BA, 5 Nov 2026):
+     Retry in the drawer, Edit locked until it succeeds. Composed. */
+  updateFailedNote:
+    'Some changes were not saved. Retry to finish the update. The broadcast cannot be edited until the update is complete.',
+  updateFailedMark: 'Update not completed',
+  retry: 'Retry',
+  /* The Edit page's Save draft while locked (requester, 16 Nov 2026: "Retry Save"). */
+  retrySave: 'Retry save',
+  retryFailTitle: 'Unable to update the broadcast',
+  /* Retry succeeded, on the page it was pressed (requester, 16 Nov 2026: the
+     toast says the retry worked; was `Broadcast updated` / `{name} is updated`). */
+  updatedTitle: 'Retry successful',
+  updatedBody: (name: string) => `${name} is updated and can be edited again`,
 }
 
 export const MAX_FILE_BYTES = 10485760
@@ -490,6 +503,13 @@ export type Broadcast = {
    *  starts when the status turns Published (BA MoM, 29 Oct 2026). Absent is
    *  ready. */
   reportPending?: boolean
+  /** Draft only: the last Save draft or Submit from Edit did not update every
+   *  stage (BA, 5 Nov 2026). The drawer offers Retry instead of Edit, and the
+   *  record cannot be edited until Retry succeeds. */
+  updateFailed?: boolean
+  /** With `updateFailed`: the changes that update did not save. The record
+   *  shows what was saved; a successful Retry applies these (16 Nov 2026). */
+  pendingUpdate?: Partial<Omit<Broadcast, 'id' | 'status' | 'updateFailed' | 'pendingUpdate'>>
   content: BroadcastContent
   createdBy: string
   createdAt: string
@@ -553,8 +573,14 @@ export const BROADCASTS: Broadcast[] = [
     recipientColumn: 'MOBILE_NO',
     startMode: 'schedule',
     start: '2026-11-04T10:00',
-    dnd: DEFAULT_DND,
+    /* Saved with Do Not Disturb off; the update that turned it on did not
+       finish, so a successful Retry brings the quiet period in (requester's
+       example, 16 Nov 2026). */
+    dnd: { ...DEFAULT_DND, enabled: false },
     status: 'Draft',
+    /* Its last update did not finish (BA, 5 Nov 2026). Composed. */
+    updateFailed: true,
+    pendingUpdate: { dnd: DEFAULT_DND },
     success: 0,
     failed: 0,
     content: content('Dear ${CUSTOMER_NAME}, your new debit card will be delivered within 7 days.'),
@@ -836,6 +862,12 @@ export const STATUS_LABEL: Record<BroadcastStatus, string> = {
 /** Draft and Queued can be cancelled; once processing starts, not (BA MoM, 29 Oct 2026). */
 export const isCancellable = (b: Broadcast) => b.status === 'Draft' || b.status === 'Queued'
 
+/** A record whose update did not finish cannot be edited until Retry succeeds (BA, 5 Nov 2026). */
+export const isEditable = (b: Broadcast) => b.status === 'Draft' && !b.updateFailed
+
+/** A successful Retry: the unsaved changes land and the record is editable again. */
+export const retryUpdate = ({ pendingUpdate, ...b }: Broadcast): Broadcast => ({ ...b, ...pendingUpdate, updateFailed: false })
+
 /** Recipients not yet attempted: not sent, not failed, not stopped by a system error. */
 export const waitingOf = (b: Broadcast) => Math.max(0, b.recipients - b.success - b.failed - (b.notSent ?? 0))
 
@@ -844,7 +876,7 @@ export const fmtNumber = (n: number) => n.toLocaleString('en-US')
 
 /** The toast the list shows after Create returns, or after a draft is
  *  cancelled — held open on its preset route. */
-export type ListToast = { name: string; draft: boolean; cancelled?: boolean }
+export type ListToast = { name: string; draft: boolean; cancelled?: boolean; updated?: boolean }
 
 /* ── delivery report ───────────────────────────────────────────────────── */
 

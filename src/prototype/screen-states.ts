@@ -89,16 +89,25 @@ const editBroadcast = (id: string): Screen => {
   const b = BROADCASTS.find((x) => x.id === id)
   /* A non-Draft's page lists the demo Draft's states, with its own link in place of the demo one. */
   const draft = b && b.status !== 'Draft' ? 'BC-0007' : id
-  const locked = b && b.status !== 'Draft' ? id : NOT_EDITABLE_DEMO
+  const notDraft = b && b.status !== 'Draft' ? id : NOT_EDITABLE_DEMO
+  /* A Draft whose last update did not finish opens locked, with Retry save (16 Nov 2026). */
+  const locked = BROADCASTS.find((x) => x.id === draft)?.updateFailed
   return {
     name: 'Edit broadcast',
     states: [
-      s(`#/broadcast/edit/${draft}`, 'Default', 'The draft'),
+      s(`#/broadcast/edit/${draft}`, 'Default', locked ? 'Locked: update not completed' : 'The draft'),
       s(`#/broadcast/edit/${draft}/loading`, 'Loading', 'Loading'),
-      s(`#/broadcast/edit/${draft}/fail`, 'Error', 'Submit fails on the next press'),
-      s(`#/broadcast/edit/${draft}/changed`, 'Error', 'Submitted by someone else: Unable to edit on the next save'),
-      s(`#/broadcast/edit/${draft}/changed-dialog`, 'Dialog', 'Unable to edit: submitted by someone else'),
-      s(`#/broadcast/edit/${locked}`, 'Error', 'Unable to edit: opened by link, no longer a Draft'),
+      ...(locked
+        ? [
+            s(`#/broadcast/edit/${draft}/updated`, 'Toast', 'Retry successful'),
+            s(`#/broadcast/edit/${draft}/retry-fail`, 'Error', 'Unable to update the broadcast', true),
+          ]
+        : [
+            s(`#/broadcast/edit/${draft}/fail`, 'Error', 'Submit fails on the next press'),
+            s(`#/broadcast/edit/${draft}/changed`, 'Error', 'Submitted by someone else: Unable to edit on the next save'),
+            s(`#/broadcast/edit/${draft}/changed-dialog`, 'Dialog', 'Unable to edit: submitted by someone else'),
+          ]),
+      s(`#/broadcast/edit/${notDraft}`, 'Error', 'Unable to edit: opened by link, no longer a Draft'),
     ],
   }
 }
@@ -136,6 +145,9 @@ const broadcastDetail = (id: string): Screen => {
       ...(b?.status === 'Draft' ? [s(`${view}/asap`, 'Data', 'Saved with Send as soon as possible', true)] : []),
       ...(b && isCancellable(b)
         ? [s(`${view}/cancel-fail`, 'Error', 'Unable to cancel the broadcast', true), s(`${view}/cancel`, 'Dialog', 'Cancel this broadcast?', true)]
+        : []),
+      ...(b?.updateFailed
+        ? [s(`${view}/updated`, 'Toast', 'Retry successful'), s(`${view}/retry-fail`, 'Error', 'Unable to update the broadcast', true)]
         : []),
       ...(b && reportReady(b)
         ? [

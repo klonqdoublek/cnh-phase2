@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Alert } from '@/bbl/alert'
 import { Button } from '@/bbl/button'
 import { Icon } from '@/bbl/icon'
 import { OutlineButton } from '@/bbl/outline-button'
@@ -6,6 +8,7 @@ import { SpinnerLoader } from '@/bbl/building-block-spinner-loader'
 import { ConfirmDialog } from '@/patterns/confirm-dialog'
 import { ConsolePage } from '@/patterns/console-page'
 import { BROADCAST_COPY, type Broadcast } from '@/data/broadcast'
+import { ListToast } from './list/ListToast'
 import type { FormPreset } from '@/data/broadcast-presets'
 import { Dialogs } from './create/Dialogs'
 import { AudienceFile, BasicInfo, ChannelAlert, Delivery, DndCard, MessageContent, Section, type FocusRef } from './create/sections'
@@ -37,6 +40,16 @@ export type BroadcastWizardProps = {
   preset?: FormPreset
   onBack: () => void
   onCreate: (broadcast: Omit<Broadcast, 'id'>, kind: SaveKind) => void
+  /** Edit of a Draft whose last update did not finish (`initial.updateFailed`):
+   *  re-runs that update. Returns false when the system still cannot update. */
+  onRetry?: () => boolean
+  /** Open with the Unable to update dialog already up (its preset route). */
+  retryFailed?: boolean
+  /** After a successful Retry save: the Retry successful toast. */
+  updated?: boolean
+  /** Hold that toast open (its preset route). */
+  holdToast?: boolean
+  onToastClose?: () => void
 }
 
 /**
@@ -66,7 +79,24 @@ export function BroadcastWizard(props: BroadcastWizardProps) {
 /** How long Try again shows the loading page before the form (prototype). */
 const RELOAD_MS = 900
 
-function Wizard({ onBack, onCreate, failNext, changedNext, changedHeld, notEditable, onNotEditable, loading: loadingRoute, loadFailed, preset, initial }: BroadcastWizardProps) {
+function Wizard({
+  onBack,
+  onCreate,
+  failNext,
+  changedNext,
+  changedHeld,
+  notEditable,
+  onNotEditable,
+  loading: loadingRoute,
+  loadFailed,
+  preset,
+  initial,
+  onRetry,
+  retryFailed: openRetryFailed,
+  updated,
+  holdToast,
+  onToastClose,
+}: BroadcastWizardProps) {
   /* The page load: `ready`, `loading` (spinner) or `failed` (empty page and
      the dialog). Try again runs the load again; this time it succeeds. */
   const [load, setLoad] = useState<'ready' | 'loading' | 'failed'>(
@@ -89,6 +119,12 @@ function Wizard({ onBack, onCreate, failNext, changedNext, changedHeld, notEdita
   const loading = load !== 'ready' || notEditable
   const body = useRef<HTMLDivElement>(null)
   const focus: FocusRef = useRef(null)
+  /* Retry save could not finish the update: the page stays locked. */
+  const [retryFailed, setRetryFailed] = useState(!!openRetryFailed && f.locked)
+  const retry = () => {
+    setRetryFailed(false)
+    if (onRetry && !onRetry()) setRetryFailed(true)
+  }
 
   return (
     <div className="relative h-full bg-[var(--color-surface-secondary-default)]">
@@ -100,7 +136,7 @@ function Wizard({ onBack, onCreate, failNext, changedNext, changedHeld, notEdita
           <button
             type="button"
             aria-label="Back"
-            onClick={() => (f.dirty ? f.setLeaveOpen(true) : onBack())}
+            onClick={() => (f.dirty && !f.locked ? f.setLeaveOpen(true) : onBack())}
             className="grid size-[24px] cursor-pointer place-items-center"
           >
             <Icon slug="chevron-left" size={24} />
@@ -109,10 +145,19 @@ function Wizard({ onBack, onCreate, failNext, changedNext, changedHeld, notEdita
         title={f.editing ? BROADCAST_COPY.edit : BROADCAST_COPY.create}
         actions={
           <>
-            <OutlineButton className={FOOTER_BUTTON} disabled={loading || (f.editing && !f.changed)} onClick={() => f.saveDraft(body.current)}>
-              Save draft
-            </OutlineButton>
-            <Button className={FOOTER_BUTTON} disabled={loading} onClick={() => f.submit(body.current)}>
+            {/* Locked (requester, 16 Nov 2026): Save draft turns Retry save, the same
+                update as the drawer's Retry, and Submit waits until it succeeds. */}
+            {f.locked ? (
+              <OutlineButton className={FOOTER_BUTTON} disabled={loading} onClick={retry}>
+                {BROADCAST_COPY.retrySave}
+                <Icon slug="refresh" size={16} color="currentColor" />
+              </OutlineButton>
+            ) : (
+              <OutlineButton className={FOOTER_BUTTON} disabled={loading || (f.editing && !f.changed)} onClick={() => f.saveDraft(body.current)}>
+                Save draft
+              </OutlineButton>
+            )}
+            <Button className={FOOTER_BUTTON} disabled={loading || f.locked} onClick={() => f.submit(body.current)}>
               Submit
             </Button>
           </>
@@ -141,10 +186,49 @@ function Wizard({ onBack, onCreate, failNext, changedNext, changedHeld, notEdita
                 <DndCard f={f} />
               </div>
             </Section>
+            {/* Why every field is disabled: the drawer's note, pinned right above the
+                footer (requester, 17 Nov 2026; was above Step 1), as the drawer draws it
+                above Retry / Edit. The pattern's footer is a fixed 76, so the band sticks
+                to the bottom of the body instead. */}
+            {f.locked && (
+              <div className="sticky bottom-0 z-[1] -mb-[var(--space-8)] bg-[var(--color-surface-secondary-default)] py-[var(--space-4)]">
+                <Alert
+                  appearance="negative"
+                  icon={<Icon slug="close-circle" size={24} color="var(--color-icon-negative-default)" />}
+                  title={BROADCAST_COPY.updateFailedNote}
+                />
+              </div>
+            )}
           </>
         )}
       </ConsolePage>
       <Dialogs f={f} onBack={onBack} notEditable={notEditable} onNotEditable={onNotEditable ?? onBack} />
+      {retryFailed &&
+        createPortal(
+          <ConfirmDialog
+            anatomy="sectioned"
+            contentType="label-xl"
+            layer="fixed"
+            width={600}
+            title={BROADCAST_COPY.retryFailTitle}
+            cancelLabel="Close"
+            confirmLabel="Try again"
+            onCancel={() => setRetryFailed(false)}
+            onConfirm={retry}
+            onDismiss={() => setRetryFailed(false)}
+            className="z-50"
+          >
+            Please try again
+          </ConfirmDialog>,
+          document.body,
+        )}
+      <ListToast
+        open={!!updated && !!initial}
+        title={BROADCAST_COPY.updatedTitle}
+        description={initial ? BROADCAST_COPY.updatedBody(initial.name) : ''}
+        hold={!!holdToast}
+        onClose={() => onToastClose?.()}
+      />
       {load === 'failed' && (
         <ConfirmDialog
           anatomy="sectioned"

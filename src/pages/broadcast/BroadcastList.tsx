@@ -56,6 +56,12 @@ function StatusCell({ broadcast, onDownload }: { broadcast: Broadcast; onDownloa
   return (
     <div className="relative flex w-full items-center">
       <BroadcastStatus status={broadcast.status} />
+      {/* Its last update did not finish (BA, 5 Nov 2026): a Caution mark beside the badge. */}
+      {broadcast.updateFailed && (
+        <span role="img" aria-label={BROADCAST_COPY.updateFailedMark} title={BROADCAST_COPY.updateFailedMark} className="ml-[var(--space-2)] inline-flex">
+          <Icon slug="caution" size={16} color="var(--color-icon-caution-default)" />
+        </span>
+      )}
       {reportReady(broadcast) && (
         <button
           type="button"
@@ -272,7 +278,9 @@ export function BroadcastList({
         title={
           created?.cancelled
             ? BROADCAST_COPY.cancelledTitle
-            : created?.draft
+            : created?.updated
+              ? BROADCAST_COPY.updatedTitle
+              : created?.draft
               ? BROADCAST_COPY.draftTitle
               : BROADCAST_COPY.createdTitle
         }
@@ -281,7 +289,9 @@ export function BroadcastList({
             ? ''
             : created.cancelled
               ? BROADCAST_COPY.cancelledBody(created.name)
-              : created.draft
+              : created.updated
+                ? BROADCAST_COPY.updatedBody(created.name)
+                : created.draft
                 ? BROADCAST_COPY.draftBody(created.name)
                 : BROADCAST_COPY.createdBody(created.name)
         }

@@ -411,6 +411,60 @@
    "label": "Unable to download",
    "route": "#/broadcast/download-failed",
    "section": "Broadcast"
+  },
+  {
+   "id": "bc-update-failed",
+   "kind": "screen",
+   "label": "Draft opened, update not completed — Retry",
+   "route": "#/broadcast/view/BC-0012",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-retry-ok",
+   "kind": "decision",
+   "label": "Able to update?",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-retry-fail",
+   "kind": "screen",
+   "label": "Unable to update the broadcast",
+   "route": "#/broadcast/view/BC-0012/retry-fail",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-updated",
+   "kind": "screen",
+   "label": "Retry successful — drawer stays open, Edit enabled",
+   "route": "#/broadcast/view/BC-0012/updated",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-edit-locked",
+   "kind": "screen",
+   "label": "Edit opened from a link, update not completed — fields disabled, Retry save",
+   "route": "#/broadcast/edit/BC-0012",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-edit-retry-ok",
+   "kind": "decision",
+   "label": "Able to update?",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-edit-retry-fail",
+   "kind": "screen",
+   "label": "Unable to update the broadcast",
+   "route": "#/broadcast/edit/BC-0012/retry-fail",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-edit-updated",
+   "kind": "screen",
+   "label": "Retry successful — Edit page unlocked, Submit enabled",
+   "route": "#/broadcast/edit/BC-0012/updated",
+   "section": "Broadcast"
   }
  ],
  "edges": [
@@ -1246,6 +1300,72 @@
   {
    "from": "failure",
    "to": "selected",
+   "label": "Close",
+   "style": "back"
+  },
+  {
+   "from": "bc-update-failed",
+   "to": "bc-retry-ok",
+   "label": "Retry",
+   "style": "solid"
+  },
+  {
+   "from": "bc-retry-ok",
+   "to": "bc-updated",
+   "label": "Yes",
+   "style": "solid"
+  },
+  {
+   "from": "bc-retry-ok",
+   "to": "bc-retry-fail",
+   "label": "No",
+   "style": "solid"
+  },
+  {
+   "from": "bc-retry-fail",
+   "to": "bc-retry-ok",
+   "label": "Try again",
+   "style": "solid"
+  },
+  {
+   "from": "bc-retry-fail",
+   "to": "bc-update-failed",
+   "label": "Close",
+   "style": "back"
+  },
+  {
+   "from": "bc-update-failed",
+   "to": "bc-cancel-confirm",
+   "label": "Cancel broadcast",
+   "style": "solid"
+  },
+  {
+   "from": "bc-edit-locked",
+   "to": "bc-edit-retry-ok",
+   "label": "Retry save",
+   "style": "solid"
+  },
+  {
+   "from": "bc-edit-retry-ok",
+   "to": "bc-edit-updated",
+   "label": "Yes",
+   "style": "solid"
+  },
+  {
+   "from": "bc-edit-retry-ok",
+   "to": "bc-edit-retry-fail",
+   "label": "No",
+   "style": "solid"
+  },
+  {
+   "from": "bc-edit-retry-fail",
+   "to": "bc-edit-retry-ok",
+   "label": "Try again",
+   "style": "solid"
+  },
+  {
+   "from": "bc-edit-retry-fail",
+   "to": "bc-edit-locked",
    "label": "Close",
    "style": "back"
   }
