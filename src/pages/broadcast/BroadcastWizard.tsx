@@ -71,7 +71,7 @@ export type BroadcastWizardProps = {
 const FOOTER_BUTTON = 'w-[177px] max-[767px]:w-auto max-[767px]:min-w-0 max-[767px]:flex-1'
 
 export function BroadcastWizard(props: BroadcastWizardProps) {
-  /* The Prototype control's file size reseeds the form, so it remounts. */
+  /* The seeded file's size (`?fields=`) picks the form's seed, so it keys the form. */
   const columns = useColumns()
   return <Wizard key={columns} {...props} />
 }

@@ -12,7 +12,7 @@ import { MIRRORED } from './shortcut'
  * `atom: true`): the caret never stops inside it — arrows step over it, a
  * click inside lands on its nearer edge — and Backspace / Delete take it
  * whole (BA & Dev feedback, 30 Oct 2026, kept the default of the three ways
- * the Prototype control offered: Whole, Select, Re-pick). A chip
+ * the prototype tried: Whole, Select, Re-pick). A chip
  * still shows the token's own characters, not a friendlier label: that needs
  * a rich-text box webds does not ship (gap). The tint is drawn outside the
  * glyphs with a spread shadow, so it adds no width and the text stays where

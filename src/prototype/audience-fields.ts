@@ -3,8 +3,9 @@ import type { FormSeed } from '@/data/broadcast-presets'
 
 /* Prototype runner only — how many columns the seeded audience file has, so
  * the dynamic field (+ button per card and `$`, BA & Dev feedback, 30 Oct
- * 2026) can be judged with a few fields and with many. Switched from the
- * Prototype control's Audience file; kept in `?fields=` so a link opens it.
+ * 2026) can be judged with a few fields and with many. Set by `?fields=few`
+ * (default many); the Prototype control that switched it was removed at
+ * design freeze, 3 Dec 2026.
  * Until 30 Oct 2026 this file was `dynamic-field.ts`, which also held the
  * concept switcher (`?df=`) over the dynamic-field drafts. Not product UI. */
 
@@ -16,14 +17,6 @@ export const FEW_FIELDS = 4
 
 let current: Columns = new URLSearchParams(location.search).get('fields') === 'few' ? 'few' : 'many'
 const listeners = new Set<() => void>()
-
-export function setColumns(next: Columns) {
-  current = next
-  const url = new URL(location.href)
-  url.searchParams.set('fields', next)
-  history.replaceState(history.state, '', url)
-  listeners.forEach((l) => l())
-}
 
 const subscribe = (l: () => void) => {
   listeners.add(l)
