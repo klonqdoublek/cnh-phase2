@@ -42,10 +42,8 @@ const IMPORT: Screen = {
   states: [
     s('#/list/import', 'Default', 'Import dialog'),
     s('#/list/import/selected', 'Data', 'File selected'),
-    s('#/list/import/drag-replace', 'Data', 'New file dragged over the file'),
     s('#/list/import/uploading', 'Loading', 'Uploading'),
     s('#/list/import/no-file', 'Error', 'Import pressed with no file'),
-    s('#/list/import/too-many', 'Error', 'More than one file dropped'),
     s('#/list/import/too-large', 'Error', 'File over 10 MB'),
     s('#/list/import/failure', 'Error', 'Import failure'),
     s('#/list/import/duplicate', 'Dialog', 'Replace imported templates?'),
@@ -84,14 +82,26 @@ const CREATE_NOTIFICATION: Screen = {
   ],
 }
 
-const editBroadcast = (id: string): Screen => ({
-  name: 'Edit broadcast',
-  states: [
-    s(`#/broadcast/edit/${id}`, 'Default', 'The draft'),
-    s(`#/broadcast/edit/${id}/loading`, 'Loading', 'Loading'),
-    s(`#/broadcast/edit/${id}/fail`, 'Error', 'Submit fails on the next press'),
-  ],
-})
+/** Edit by link to a broadcast that is no longer a Draft: Unable to edit (dev, 3 Dec 2026). */
+const NOT_EDITABLE_DEMO = 'BC-0011'
+
+const editBroadcast = (id: string): Screen => {
+  const b = BROADCASTS.find((x) => x.id === id)
+  /* A non-Draft's page lists the demo Draft's states, with its own link in place of the demo one. */
+  const draft = b && b.status !== 'Draft' ? 'BC-0007' : id
+  const locked = b && b.status !== 'Draft' ? id : NOT_EDITABLE_DEMO
+  return {
+    name: 'Edit broadcast',
+    states: [
+      s(`#/broadcast/edit/${draft}`, 'Default', 'The draft'),
+      s(`#/broadcast/edit/${draft}/loading`, 'Loading', 'Loading'),
+      s(`#/broadcast/edit/${draft}/fail`, 'Error', 'Submit fails on the next press'),
+      s(`#/broadcast/edit/${draft}/changed`, 'Error', 'Submitted by someone else: Unable to edit on the next save'),
+      s(`#/broadcast/edit/${draft}/changed-dialog`, 'Dialog', 'Unable to edit: submitted by someone else'),
+      s(`#/broadcast/edit/${locked}`, 'Error', 'Unable to edit: opened by link, no longer a Draft'),
+    ],
+  }
+}
 
 const editNotification = (id: string): Screen => ({
   name: 'Edit notification',
@@ -123,6 +133,7 @@ const broadcastDetail = (id: string): Screen => {
     name: `Broadcast ${id}`,
     states: [
       s(view, 'Default', 'Opened', true),
+      ...(b?.status === 'Draft' ? [s(`${view}/asap`, 'Data', 'Saved with Send as soon as possible', true)] : []),
       ...(b && isCancellable(b)
         ? [s(`${view}/cancel-fail`, 'Error', 'Unable to cancel the broadcast', true), s(`${view}/cancel`, 'Dialog', 'Cancel this broadcast?', true)]
         : []),
@@ -149,7 +160,8 @@ const CREATE_BROADCAST: Screen = {
     s('#/broadcast/create/dnd-rules', 'Data', 'Start on a weekend, BA DND rules'),
     s('#/broadcast/create/dnd-all-week', 'Data', 'DND every day, all day'),
     s('#/broadcast/create/dnd-all-week-hours', 'Data', 'DND every day, all day: hours add up'),
-    s('#/broadcast/create/dnd-all-week-submit', 'Data', 'DND every day, all day: Submit blocked'),
+    s('#/broadcast/create/dnd-all-week-submit', 'Error', 'DND every day, all day: Unable to submit', true),
+    s('#/broadcast/create/dnd-all-week-draft', 'Error', 'DND every day, all day: Unable to save the draft', true),
     s('#/broadcast/create/large-file', 'Data', 'Large file, 100 × 55'),
     s('#/broadcast/create/long-message', 'Data', 'Long messages, CIS ID'),
     s('#/broadcast/create/long-message-email', 'Data', 'Long message, Email'),

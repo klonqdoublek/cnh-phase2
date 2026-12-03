@@ -117,8 +117,11 @@ export default function App() {
     go('/broadcast')
   }
 
-  const editId = hash.match(/^#\/broadcast\/edit\/([A-Z]+-\d+)(?:\/(?:loading|fail))?$/)?.[1]
-  const editing = editId ? broadcasts.find((b) => b.id === editId && b.status === 'Draft') : undefined
+  const editId = hash.match(/^#\/broadcast\/edit\/([A-Z]+-\d+)(?:\/(?:loading|fail|changed(?:-dialog)?))?$/)?.[1]
+  /* Only a Draft can be edited. A link to any other status opens the page under the
+     Unable to edit dialog; its button lands on the list with that broadcast's drawer
+     open (dev, 3 Dec 2026). Was: the list, silently. */
+  const editing = editId ? broadcasts.find((b) => b.id === editId) : undefined
   if (editing)
     return (
       <BroadcastWizard
@@ -126,6 +129,15 @@ export default function App() {
         initial={editing}
         loading={hash.endsWith('/loading')}
         failNext={hash.endsWith('/fail')}
+        notEditable={editing.status !== 'Draft'}
+        changedNext={editing.status === 'Draft' && hash.endsWith('/changed')}
+        changedHeld={editing.status === 'Draft' && hash.endsWith('/changed-dialog')}
+        onNotEditable={() => {
+          /* `/changed`: someone else submitted the Draft, so the drawer shows it Queued. */
+          if (editing.status === 'Draft')
+            setBroadcasts((list) => list.map((x) => (x.id === editing.id ? { ...x, status: 'Queued' } : x)))
+          go(`/broadcast/view/${editing.id}`)
+        }}
         onBack={() => go('/broadcast')}
         onCreate={(b, kind) => {
           setBroadcasts((list) => list.map((x) => (x.id === editing.id ? { ...b, id: editing.id } : x)))
@@ -202,9 +214,11 @@ export default function App() {
   const importViewId = openImport ?? importView?.[1]
   const viewingImport = importViewId ? importRecords.find((r) => r.id === importViewId) : undefined
   const preset = listPreset(hash.match(/^#\/broadcast\/([a-z-]+)$/)?.[1])
-  const viewMatch = hash.match(/^#\/broadcast\/view\/([A-Z]+-\d+)(\/cancel(?:-fail)?|\/download(?:\/fail)?)?$/)
+  const viewMatch = hash.match(/^#\/broadcast\/view\/([A-Z]+-\d+)(\/cancel(?:-fail)?|\/download(?:\/fail)?|\/asap)?$/)
   const viewId = viewMatch?.[1]
-  const viewing = openBroadcast ?? (viewId ? broadcasts.find((b) => b.id === viewId) : undefined)
+  const viewed = openBroadcast ?? (viewId ? broadcasts.find((b) => b.id === viewId) : undefined)
+  /* `/asap`: a Draft as if saved with Send as soon as possible (writer Natdanai, 24 Nov 2026). */
+  const viewing = viewed && viewMatch?.[2] === '/asap' && viewed.status === 'Draft' ? { ...viewed, startMode: 'now' as const } : viewed
   /* Download report's presets, on App maintenance: the confirm (`/fail`: its
      Download fails) and each result held open. */
   const reportDemo = broadcasts.find((b) => b.id === REPORT_DEMO_ID)

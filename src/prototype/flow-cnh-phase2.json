@@ -24,30 +24,10 @@
    "section": "Import"
   },
   {
-   "id": "more-than-one",
-   "kind": "decision",
-   "label": "More than one file?",
-   "section": "Import"
-  },
-  {
-   "id": "too-many",
-   "kind": "screen",
-   "label": "More than one file dragged over — drop refused",
-   "route": "#/list/import/too-many",
-   "section": "Import"
-  },
-  {
    "id": "selected",
    "kind": "screen",
    "label": "File selected",
    "route": "#/list/import/selected",
-   "section": "Import"
-  },
-  {
-   "id": "drag-replace",
-   "kind": "screen",
-   "label": "New file dragged over the file — Drop to replace",
-   "route": "#/list/import/drag-replace",
    "section": "Import"
   },
   {
@@ -325,10 +305,37 @@
    "section": "Broadcast"
   },
   {
+   "id": "bc-still-draft",
+   "kind": "decision",
+   "label": "Still a Draft?",
+   "section": "Broadcast"
+  },
+  {
    "id": "bc-edit",
    "kind": "screen",
    "label": "Edit broadcast — the draft reopened",
    "route": "#/broadcast/edit/BC-0007",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-not-editable",
+   "kind": "screen",
+   "label": "Unable to edit — opened by link, no longer a Draft",
+   "route": "#/broadcast/edit/BC-0011",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-edit-changed",
+   "kind": "screen",
+   "label": "Unable to edit — submitted by someone else",
+   "route": "#/broadcast/edit/BC-0007/changed-dialog",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-view-locked",
+   "kind": "screen",
+   "label": "Drawer opened — no longer a Draft, no Edit",
+   "route": "#/broadcast/view/BC-0011",
    "section": "Broadcast"
   },
   {
@@ -401,8 +408,8 @@
   },
   {
    "from": "initial",
-   "to": "more-than-one",
-   "label": "Browse file or drop a file",
+   "to": "selected",
+   "label": "Browse file",
    "style": "solid",
    "touch": {
     "x": 754,
@@ -433,30 +440,6 @@
     "y": 596,
     "w": 86,
     "h": 44
-   }
-  },
-  {
-   "from": "more-than-one",
-   "to": "too-many",
-   "label": "Yes",
-   "style": "dashed"
-  },
-  {
-   "from": "more-than-one",
-   "to": "selected",
-   "label": "No",
-   "style": "solid"
-  },
-  {
-   "from": "too-many",
-   "to": "more-than-one",
-   "label": "Browse file or drop one file",
-   "style": "back",
-   "touch": {
-    "x": 754,
-    "y": 488,
-    "w": 412,
-    "h": 84
    }
   },
   {
@@ -485,24 +468,6 @@
   },
   {
    "from": "selected",
-   "to": "drag-replace",
-   "label": "Drag a .jsonl file onto the file",
-   "style": "solid",
-   "touch": {
-    "x": 754,
-    "y": 488,
-    "w": 412,
-    "h": 84
-   }
-  },
-  {
-   "from": "drag-replace",
-   "to": "selected",
-   "label": "Drop — the new file replaces it",
-   "style": "solid"
-  },
-  {
-   "from": "selected",
    "to": "list",
    "label": "Cancel",
    "style": "back",
@@ -524,18 +489,6 @@
    "to": "size",
    "label": "Yes",
    "style": "solid"
-  },
-  {
-   "from": "no-file",
-   "to": "more-than-one",
-   "label": "Browse file or drop a file",
-   "style": "back",
-   "touch": {
-    "x": 754,
-    "y": 472,
-    "w": 412,
-    "h": 84
-   }
   },
   {
    "from": "size",
@@ -1039,7 +992,7 @@
   },
   {
    "from": "bc-view",
-   "to": "bc-edit",
+   "to": "bc-still-draft",
    "label": "Edit",
    "style": "solid",
    "touch": {
@@ -1048,6 +1001,36 @@
     "w": 61,
     "h": 44
    }
+  },
+  {
+   "from": "bc-still-draft",
+   "to": "bc-edit",
+   "label": "Yes",
+   "style": "solid"
+  },
+  {
+   "from": "bc-still-draft",
+   "to": "bc-not-editable",
+   "label": "No",
+   "style": "dashed"
+  },
+  {
+   "from": "bc-not-editable",
+   "to": "bc-view-locked",
+   "label": "Back to Broadcast message",
+   "style": "solid"
+  },
+  {
+   "from": "bc-edit",
+   "to": "bc-edit-changed",
+   "label": "Save draft / Submit, already submitted by someone else",
+   "style": "dashed"
+  },
+  {
+   "from": "bc-edit-changed",
+   "to": "bc-view-locked",
+   "label": "Back to Broadcast message",
+   "style": "solid"
   },
   {
    "from": "bc-view",
