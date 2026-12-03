@@ -690,7 +690,8 @@ export function Delivery({ f }: F) {
           {/* One field, as CMS's Effective date: webds' Date Time Picker. The
               form still keeps the date and the time apart. */}
           <DateTimeInput
-            label="Start date and time"
+            label="Delivery date"
+            placeholder="Select delivery date and time"
             required
             className="w-full"
             value={f.startDate && f.startTime ? `${f.startDate}T${f.startTime}` : ''}
