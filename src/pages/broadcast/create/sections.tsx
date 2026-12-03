@@ -482,11 +482,6 @@ export function ChannelAlert({ f }: F) {
   )
 }
 
-/** Step 3's note before a file is uploaded: no column to add yet. No `$`
- *  note: the shortcut is easy to learn (requester, 4 Nov 2026). */
-export const noFieldsNote = (f: BroadcastForm) =>
-  f.fields.length ? undefined : 'Dynamic fields can be added once the audience file is uploaded.'
-
 /** Step 3, the channel cards. A dynamic field goes in two
  *  ways (BA & Dev feedback, 30 Oct 2026, "Option 2 + 3"): the button in each
  *  message box's top-right corner opens the file's columns (Idea 2.2, moved
@@ -690,7 +685,8 @@ export function Delivery({ f }: F) {
           {/* One field, as CMS's Effective date: webds' Date Time Picker. The
               form still keeps the date and the time apart. */}
           <DateTimeInput
-            label="Start date and time"
+            label="Delivery date"
+            placeholder="Select delivery date and time"
             required
             className="w-full"
             value={f.startDate && f.startTime ? `${f.startDate}T${f.startTime}` : ''}

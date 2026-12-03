@@ -1107,7 +1107,7 @@
   {
    "from": "bc-list",
    "to": "bc-report-confirm",
-   "label": "Download (row hover)",
+   "label": "Download (row icon)",
    "style": "solid",
    "touch": {
     "x": 1831,
