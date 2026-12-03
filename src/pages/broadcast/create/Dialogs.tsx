@@ -1,3 +1,4 @@
+import { Button } from '@/bbl/button'
 import { SpinnerLoader } from '@/bbl/building-block-spinner-loader'
 import { ConfirmDialog } from '@/patterns/confirm-dialog'
 import { BROADCAST_COPY } from '@/data/broadcast'
@@ -6,7 +7,17 @@ import type { BroadcastForm } from './useBroadcastForm'
 /* The form's dialogs — webds `confirm-dialog`, the `sectioned` shell the CNH
  * file draws (600 wide, Cancel as the outline on the left, the answer filled on
  * the right). */
-export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void }) {
+export function Dialogs({
+  f,
+  onBack,
+  notEditable,
+  onNotEditable,
+}: {
+  f: BroadcastForm
+  onBack: () => void
+  notEditable?: boolean
+  onNotEditable: () => void
+}) {
   return (
     <>
       {(f.creating || f.readingFile) && (
@@ -84,6 +95,24 @@ export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void })
           className="z-50"
         >
           Please try again
+        </ConfirmDialog>
+      )}
+
+      {(notEditable || f.notEditable) && (
+        <ConfirmDialog
+          anatomy="sectioned"
+          contentType="label-xl"
+          layer="fixed"
+          width={600}
+          /* The broadcast is no longer a Draft (dev challenge, 3 Dec 2026): opened by
+             link, or submitted by someone else before this Save draft / Submit. Trying
+             again cannot help, so one button, named for where it goes, and no Escape,
+             scrim or Close: the page behind cannot be used. Copy composed, PROPOSAL. */
+          title={BROADCAST_COPY.notEditableTitle}
+          actions={<Button onClick={onNotEditable}>{BROADCAST_COPY.notEditableBack}</Button>}
+          className="z-50"
+        >
+          {BROADCAST_COPY.notEditableBody}
         </ConfirmDialog>
       )}
 

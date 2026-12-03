@@ -19,6 +19,15 @@ export type BroadcastWizardProps = {
   /** Edit: the Draft reopened, saved back under its own id. */
   initial?: Broadcast
   failNext?: boolean
+  /** Edit (`…/changed`): the next Save draft or Submit finds the broadcast submitted by someone else. */
+  changedNext?: boolean
+  /** `…/changed-dialog`: that Unable to edit held open over the filled form (task flow screen). */
+  changedHeld?: boolean
+  /** Edit opened for a broadcast that is no longer a Draft (by link): the loading
+   *  body under the Unable to edit dialog, no data shown (dev, 3 Dec 2026). */
+  notEditable?: boolean
+  /** Unable to edit's one button: back to the list, that broadcast's drawer open (dev). */
+  onNotEditable?: () => void
   /** `…/loading`: the page while the form (or the draft) loads. */
   loading?: boolean
   preset?: FormPreset
@@ -46,9 +55,10 @@ export function BroadcastWizard(props: BroadcastWizardProps) {
   return <Wizard key={columns} {...props} />
 }
 
-function Wizard({ onBack, onCreate, failNext, loading, preset, initial }: BroadcastWizardProps) {
+function Wizard({ onBack, onCreate, failNext, changedNext, changedHeld, notEditable, onNotEditable, loading: loadingProp, preset, initial }: BroadcastWizardProps) {
   const columns = useColumns()
-  const f = useBroadcastForm({ onCreate, failNext, preset, initial, adaptSeed: seedWithColumns(columns) })
+  const f = useBroadcastForm({ onCreate, failNext, changedNext, changedHeld, preset, initial, adaptSeed: seedWithColumns(columns) })
+  const loading = loadingProp || notEditable
   const body = useRef<HTMLDivElement>(null)
   const focus: FocusRef = useRef(null)
 
@@ -105,7 +115,7 @@ function Wizard({ onBack, onCreate, failNext, loading, preset, initial }: Broadc
           </>
         )}
       </ConsolePage>
-      <Dialogs f={f} onBack={onBack} />
+      <Dialogs f={f} onBack={onBack} notEditable={notEditable} onNotEditable={onNotEditable ?? onBack} />
     </div>
   )
 }
