@@ -173,6 +173,10 @@ export function useBroadcastForm({
   const [creating, setCreating] = useState(seed.open === 'submitting')
   const [failed, setFailed] = useState(seed.open === 'fail')
   const [failPending, setFailPending] = useState(!!failNext)
+  /** The system's answer when the quiet periods leave no time to send. */
+  const [dndFail, setDndFail] = useState<'submit' | 'draft' | null>(
+    seed.open === 'dnd-submit' ? 'submit' : seed.open === 'dnd-draft' ? 'draft' : null,
+  )
   /** Unable to edit: the server finds the broadcast is no longer a Draft. */
   const [notEditable, setNotEditable] = useState(!!changedHeld)
 
@@ -252,12 +256,9 @@ export function useBroadcastForm({
   const start = mode === 'now' ? new Date() : combine(startDate, startTime)
   const first = start ? firstSend(start, dnd) : null
   const waits = !!(start && first && first.getTime() !== start.getTime())
-  /** Do Not Disturb leaves no time to send: a warning only, Submit still goes ahead. */
+  /** Do Not Disturb leaves no time to send. No warning on the form and Submit
+   *  stays enabled; the system answers on Submit or Save draft (BA Natsinee, 12 Nov 2026). */
   const neverSends = useMemo(() => dndNeverSends(dnd), [dnd])
-  /* Fixed: the blocking error goes with the Alert. */
-  useEffect(() => {
-    if (!neverSends) clear('dnd')
-  }, [neverSends])
 
   const setDndEnabled = (enabled: boolean) => {
     setDnd((d) => ({ ...d, enabled }))
@@ -301,9 +302,6 @@ export function useBroadcastForm({
       if (!startTime) e.startTime = BROADCAST_COPY.required
       if (start && start <= new Date()) e.startDate = BROADCAST_COPY.startPast
     }
-    /* Quiet periods that leave no time to send block the submit (BA MoM, 29 Oct
-       2026; 28–29 Oct a warning only, Submit went ahead). */
-    if (neverSends) e.dnd = BROADCAST_COPY.dndNeverSends
     if (dnd.enabled)
       for (const rule of dnd.rules) {
         if (!rule.days.length) e[`dndDays:${rule.id}`] = BROADCAST_COPY.dndNoDay
@@ -329,6 +327,9 @@ export function useBroadcastForm({
       setReadingFile(false)
       const result = checkAudience(audience, column, kind)
       if (!result.ok) return setBlocked(result.message)
+      /* The system validates the quiet periods with the rest and answers Unable
+         to submit (BA Natsinee, 12 Nov 2026). */
+      if (neverSends) return setDndFail('submit')
       setCheck(result.check)
       create(result.check)
     }, CHECK_MS)
@@ -402,8 +403,19 @@ export function useBroadcastForm({
       setErrors({ name: BROADCAST_COPY.draftNeedsName })
       return scrollToError(root)
     }
+    /* Save draft is validated too, and answered the same way (BA Natsinee, 12 Nov 2026). */
+    if (neverSends) return setDndFail('draft')
     if (changedNext) return setNotEditable(true)
     onCreate(record('Draft'), 'draft')
+  }
+
+  const closeDndFail = () => setDndFail(null)
+  /** Edit on that dialog: back to the Do Not Disturb card. */
+  const editDnd = () => {
+    setDndFail(null)
+    requestAnimationFrame(() =>
+      document.querySelector('[aria-label="Do Not Disturb"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+    )
   }
 
   useEffect(() => {
@@ -476,6 +488,9 @@ export function useBroadcastForm({
     setLeaveOpen,
     readingFile,
     readFile,
+    dndFail,
+    closeDndFail,
+    editDnd,
     blocked,
     closeBlocked,
     retryBlocked,
