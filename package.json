@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "audit": "curl -sO https://webds-bbl.vercel.app/audit.mjs && node audit.mjs ."
+    "audit": "curl -sfO http://localhost:5293/audit.mjs && node audit.mjs ."
   },
   "dependencies": {
     "clsx": "^2.1.1",

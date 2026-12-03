@@ -5,7 +5,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
-const REGISTRY = 'https://webds-bbl.vercel.app/r'
+const REGISTRY = 'http://localhost:5293/r'
 const root = new URL('..', import.meta.url).pathname
 const index = await (await fetch(`${REGISTRY}/registry.json`)).json()
 const urlOf = (name) =>
