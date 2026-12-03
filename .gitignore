@@ -4,3 +4,4 @@ audit.mjs
 .DS_Store
 .env.local
 .vercel
+.env*

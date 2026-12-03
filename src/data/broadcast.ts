@@ -23,14 +23,17 @@ export const BROADCAST_COPY = {
   noResults: 'No results found',
   /* The list's load fail: Notification management's copy, reused (20 Oct 2026). */
   loadFail: 'Unable to get information',
+  /* Create broadcast cannot get its dropdown data ("Able to get data?" No):
+     the Figma flow's dialog (Broadcast file, 4 Nov - Create Broadcast,
+     12 Nov 2026). Back leaves for the list; Try again loads the page again. */
+  formLoadFailTitle: 'Unable to load information',
+  formLoadFailBody: 'Please try again',
   dropTitle: 'Upload audience file',
   /* Was `Supported file types: CSV, XLSX · Maximum 10 MB · Up to 1,000
      recipients` (original build); reworded without the `·` joins, 28 Oct 2026;
      "and 1,000 recipients" dropped by the BA's MoM, 29 Oct 2026. The file has
      no row or column limit (requester, 4 Nov 2026). */
   dropHint: 'CSV or XLSX, up to 10 MB',
-  /* Two or more files dropped at once (BA MoM, 29 Oct 2026): CMS's copy, as Import reads. */
-  oneFile: '1 File Only',
   browse: 'Choose file',
   sample: 'Download sample file',
   noFile: 'Upload an audience file to continue',
@@ -42,6 +45,9 @@ export const BROADCAST_COPY = {
   checking: 'Checking file…',
   previewTitle: 'Preview (first 5 rows)',
   required: 'This field is required',
+  /** The audience file's row check, reused for Sender email address (BA
+   *  Natsinee, 27 Nov 2026: required, and its format is checked). */
+  invalidEmail: 'Invalid email address',
   /** Composed (requester, 1 Nov 2026): a `${…}` the audience file has no column
    *  for, e.g. after the file or the ID column changed. */
   unknownField: (tokens: string[]) =>
@@ -62,6 +68,13 @@ export const BROADCAST_COPY = {
   dndCoversAllBody: 'Please edit the quiet time',
   dndEdit: 'Edit',
   submitFailTitle: 'Unable to submit the broadcast',
+  /** A file the read cannot use (no rows, no valid recipient): the final
+   *  design's dialog, Submit Result master 918:689311 (requester, 1 Dec 2026;
+   *  12 Nov – 1 Dec it was `submitFailTitle` over the read's reason). The
+   *  reason itself stays under Upload File after Close. */
+  fileBlockedTitle: 'Unable to proceed',
+  fileBlockedBody:
+    'Please try again. If the issue persists, check whether your file contains valid recipient information and try again.',
   /* Composed, PROPOSAL (dev challenge, 3 Dec 2026): Edit reached for a broadcast that is
      no longer a Draft — opened by link, or submitted by someone else while this page was open. */
   notEditableTitle: 'Unable to edit the broadcast',
@@ -71,14 +84,16 @@ export const BROADCAST_COPY = {
   createdBody: (name: string) => `${name} will be sent outside the quiet period`,
   draftTitle: 'Draft saved',
   draftBody: (name: string) => `${name} is saved as a draft`,
-  draftNeedsName: 'Enter a broadcast name to save a draft',
+  /* Save draft runs every Submit check (BA Natsinee, 30 Nov 2026), so its
+     failures read as Notification management's draft ones (TemplateForm). */
+  draftFailTitle: 'Unable to save the draft',
   /* Cancel a draft (19 Oct 2026), or a Queued broadcast (BA MoM, 29 Oct 2026). Composed: the original build has no cancel. */
   cancel: 'Cancel broadcast',
   cancelTitle: 'Cancel this broadcast?',
   cancelBody: (name: string) => `${name} will not be sent, and it cannot be edited again.`,
-  cancelKeep: 'Keep draft',
-  /* A Queued broadcast is no draft (29 Oct 2026). Composed. */
-  cancelKeepQueued: 'Keep broadcast',
+  /* Draft and Queued share one dialog, Keep broadcast (BA Natsinee, 12 Nov 2026;
+     Draft read Keep draft, Queued Keep broadcast since 29 Oct). Composed. */
+  cancelKeep: 'Keep broadcast',
   cancelledTitle: 'Broadcast cancelled',
   cancelledBody: (name: string) => `${name} is cancelled`,
   /* Download report from a list row or the drawer (22 Oct 2026), through
@@ -94,17 +109,31 @@ export const BROADCAST_COPY = {
   reportDoneBody: (file: string) => `${file} is saved`,
   /* "Be able to download?" No (requester 22 Oct 2026): Notification
      management's failure copy, Figma 1:14740. Broadcast shows it as a modal
-     with Close / Try again since 12 Nov 2026 (BA Natsinee); Import Template
-     keeps the toast. */
+     with Close / Try again since 12 Nov 2026 (BA Natsinee), Import Template
+     since 24 Nov 2026 (BA Natsinee, 18 Nov). */
   reportFailTitle: 'Unable to download',
   reportFailBody: 'Please try again',
   /* The status could not be updated: Submit's fail dialog, reworded. */
   cancelFailTitle: 'Unable to cancel the broadcast',
+  /* A Draft whose last update did not finish every stage (BA, 5 Nov 2026):
+     Retry in the drawer, Edit locked until it succeeds. Composed. */
+  updateFailedNote:
+    'Some changes were not saved. Retry to finish the update. The broadcast cannot be edited until the update is complete.',
+  updateFailedMark: 'Update not completed',
+  retry: 'Retry',
+  /* The Edit page's Save draft while locked (requester, 16 Nov 2026: "Retry Save"). */
+  retrySave: 'Retry save',
+  retryFailTitle: 'Unable to update the broadcast',
+  /* Retry succeeded, on the page it was pressed (requester, 16 Nov 2026: the
+     toast says the retry worked; was `Broadcast updated` / `{name} is updated`). */
+  updatedTitle: 'Retry successful',
+  updatedBody: (name: string) => `${name} is updated and can be edited again`,
 }
 
 export const MAX_FILE_BYTES = 10485760
 const MOBILE = /^\+?\d{9,15}$/
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const isEmail = (value: string) => EMAIL.test(value.trim())
 
 /* ── audience file ─────────────────────────────────────────────────────── */
 
@@ -198,7 +227,7 @@ export function checkRecipients(audience: Audience, column: string, kind: IdKind
     const errors: string[] = []
     if (!key) errors.push(`${label} is required`)
     else if (kind === 'mobile' && !MOBILE.test(key)) errors.push('Invalid mobile number')
-    else if (kind === 'email' && !EMAIL.test(key)) errors.push('Invalid email address')
+    else if (kind === 'email' && !EMAIL.test(key)) errors.push(BROADCAST_COPY.invalidEmail)
     else if (seen.has(key)) errors.push(DUPLICATE[kind])
     if (key) seen.add(key)
     return { line: i + 2, id, errors }
@@ -474,6 +503,13 @@ export type Broadcast = {
    *  starts when the status turns Published (BA MoM, 29 Oct 2026). Absent is
    *  ready. */
   reportPending?: boolean
+  /** Draft only: the last Save draft or Submit from Edit did not update every
+   *  stage (BA, 5 Nov 2026). The drawer offers Retry instead of Edit, and the
+   *  record cannot be edited until Retry succeeds. */
+  updateFailed?: boolean
+  /** With `updateFailed`: the changes that update did not save. The record
+   *  shows what was saved; a successful Retry applies these (16 Nov 2026). */
+  pendingUpdate?: Partial<Omit<Broadcast, 'id' | 'status' | 'updateFailed' | 'pendingUpdate'>>
   content: BroadcastContent
   createdBy: string
   createdAt: string
@@ -496,7 +532,7 @@ const content = (message: string, subject = '', body = message): BroadcastConten
   pushBody: message,
   pushDeeplink: 'bualuang://notification/detail',
   emailSenderName: 'Bangkok Bank',
-  emailSenderAddress: '',
+  emailSenderAddress: 'creditcard.loyalty.programme@bangkokbank.com',
 })
 
 const cis = { recipientType: 'cis' as const, recipientColumn: 'CIS_ID' }
@@ -537,8 +573,14 @@ export const BROADCASTS: Broadcast[] = [
     recipientColumn: 'MOBILE_NO',
     startMode: 'schedule',
     start: '2026-11-04T10:00',
-    dnd: DEFAULT_DND,
+    /* Saved with Do Not Disturb off; the update that turned it on did not
+       finish, so a successful Retry brings the quiet period in (requester's
+       example, 16 Nov 2026). */
+    dnd: { ...DEFAULT_DND, enabled: false },
     status: 'Draft',
+    /* Its last update did not finish (BA, 5 Nov 2026). Composed. */
+    updateFailed: true,
+    pendingUpdate: { dnd: DEFAULT_DND },
     success: 0,
     failed: 0,
     content: content('Dear ${CUSTOMER_NAME}, your new debit card will be delivered within 7 days.'),
@@ -820,6 +862,12 @@ export const STATUS_LABEL: Record<BroadcastStatus, string> = {
 /** Draft and Queued can be cancelled; once processing starts, not (BA MoM, 29 Oct 2026). */
 export const isCancellable = (b: Broadcast) => b.status === 'Draft' || b.status === 'Queued'
 
+/** A record whose update did not finish cannot be edited until Retry succeeds (BA, 5 Nov 2026). */
+export const isEditable = (b: Broadcast) => b.status === 'Draft' && !b.updateFailed
+
+/** A successful Retry: the unsaved changes land and the record is editable again. */
+export const retryUpdate = ({ pendingUpdate, ...b }: Broadcast): Broadcast => ({ ...b, ...pendingUpdate, updateFailed: false })
+
 /** Recipients not yet attempted: not sent, not failed, not stopped by a system error. */
 export const waitingOf = (b: Broadcast) => Math.max(0, b.recipients - b.success - b.failed - (b.notSent ?? 0))
 
@@ -828,7 +876,7 @@ export const fmtNumber = (n: number) => n.toLocaleString('en-US')
 
 /** The toast the list shows after Create returns, or after a draft is
  *  cancelled — held open on its preset route. */
-export type ListToast = { name: string; draft: boolean; cancelled?: boolean }
+export type ListToast = { name: string; draft: boolean; cancelled?: boolean; updated?: boolean }
 
 /* ── delivery report ───────────────────────────────────────────────────── */
 

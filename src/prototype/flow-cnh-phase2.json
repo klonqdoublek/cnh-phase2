@@ -33,7 +33,7 @@
   {
    "id": "one-file",
    "kind": "decision",
-   "label": "Import 1 File?",
+   "label": ".jsonl file selected?",
    "section": "Import"
   },
   {
@@ -66,7 +66,7 @@
   {
    "id": "imported-before",
    "kind": "decision",
-   "label": "File name imported before?",
+   "label": "Some record imported before?",
    "section": "Import"
   },
   {
@@ -85,7 +85,7 @@
   {
    "id": "failure",
    "kind": "screen",
-   "label": "Import failure — in the file slot, Try again",
+   "label": "Unable to import templates — modal, Close / Try again",
    "route": "#/list/import/failure",
    "section": "Import"
   },
@@ -121,6 +121,26 @@
    "kind": "screen",
    "label": "Broadcast list",
    "route": "#/broadcast",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-loading",
+   "kind": "screen",
+   "label": "Create broadcast — loading",
+   "route": "#/broadcast/create/loading",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-load-ok",
+   "kind": "decision",
+   "label": "Able to get data?",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-load-fail",
+   "kind": "screen",
+   "label": "Unable to load information",
+   "route": "#/broadcast/create/load-fail",
    "section": "Broadcast"
   },
   {
@@ -267,14 +287,14 @@
   {
    "id": "bc-has-name",
    "kind": "decision",
-   "label": "Broadcast name entered?",
+   "label": "Pass every Submit check?",
    "section": "Broadcast"
   },
   {
    "id": "bc-draft-no-name",
    "kind": "screen",
-   "label": "Name needed for a draft",
-   "route": "#/broadcast/create/draft-no-name",
+   "label": "Save draft, every section marked",
+   "route": "#/broadcast/create/draft-errors",
    "section": "Broadcast"
   },
   {
@@ -390,6 +410,60 @@
    "kind": "screen",
    "label": "Unable to download",
    "route": "#/broadcast/download-failed",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-update-failed",
+   "kind": "screen",
+   "label": "Draft opened, update not completed — Retry",
+   "route": "#/broadcast/view/BC-0012",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-retry-ok",
+   "kind": "decision",
+   "label": "Able to update?",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-retry-fail",
+   "kind": "screen",
+   "label": "Unable to update the broadcast",
+   "route": "#/broadcast/view/BC-0012/retry-fail",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-updated",
+   "kind": "screen",
+   "label": "Retry successful — drawer stays open, Edit enabled",
+   "route": "#/broadcast/view/BC-0012/updated",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-edit-locked",
+   "kind": "screen",
+   "label": "Edit opened from a link, update not completed — fields disabled, Retry save",
+   "route": "#/broadcast/edit/BC-0012",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-edit-retry-ok",
+   "kind": "decision",
+   "label": "Able to update?",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-edit-retry-fail",
+   "kind": "screen",
+   "label": "Unable to update the broadcast",
+   "route": "#/broadcast/edit/BC-0012/retry-fail",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-edit-updated",
+   "kind": "screen",
+   "label": "Retry successful — Edit page unlocked, Submit enabled",
+   "route": "#/broadcast/edit/BC-0012/updated",
    "section": "Broadcast"
   }
  ],
@@ -589,35 +663,58 @@
    "from": "failure",
    "to": "uploading",
    "label": "Try again",
-   "style": "back",
-   "touch": {
-    "x": 1085,
-    "y": 535,
-    "w": 68,
-    "h": 24
-   }
-  },
-  {
-   "from": "failure",
-   "to": "initial",
-   "label": "Remove",
-   "style": "back",
-   "touch": {
-    "x": 1137,
-    "y": 503,
-    "w": 16,
-    "h": 16
-   }
+   "style": "back"
   },
   {
    "from": "bc-list",
-   "to": "bc-form",
+   "to": "bc-loading",
    "label": "Create broadcast",
    "style": "solid",
    "touch": {
     "x": 1716,
     "y": 19,
     "w": 188,
+    "h": 44
+   }
+  },
+  {
+   "from": "bc-loading",
+   "to": "bc-load-ok",
+   "style": "solid"
+  },
+  {
+   "from": "bc-load-ok",
+   "to": "bc-form",
+   "label": "Yes",
+   "style": "solid"
+  },
+  {
+   "from": "bc-load-ok",
+   "to": "bc-load-fail",
+   "label": "No",
+   "style": "solid"
+  },
+  {
+   "from": "bc-load-fail",
+   "to": "bc-loading",
+   "label": "Try again",
+   "style": "solid",
+   "touch": {
+    "x": 1144,
+    "y": 565,
+    "w": 100,
+    "h": 44
+   }
+  },
+  {
+   "from": "bc-load-fail",
+   "to": "bc-list",
+   "label": "Back",
+   "style": "back",
+   "touch": {
+    "x": 1065,
+    "y": 565,
+    "w": 70,
     "h": 44
    }
   },
@@ -1095,7 +1192,7 @@
   {
    "from": "bc-cancel-confirm",
    "to": "bc-view",
-   "label": "Keep draft",
+   "label": "Keep broadcast",
    "style": "back",
    "touch": {
     "x": 1134,
@@ -1107,7 +1204,7 @@
   {
    "from": "bc-list",
    "to": "bc-report-confirm",
-   "label": "Download (row hover)",
+   "label": "Download (row icon)",
    "style": "solid",
    "touch": {
     "x": 1831,
@@ -1199,6 +1296,78 @@
     "w": 177,
     "h": 44
    }
+  },
+  {
+   "from": "failure",
+   "to": "selected",
+   "label": "Close",
+   "style": "back"
+  },
+  {
+   "from": "bc-update-failed",
+   "to": "bc-retry-ok",
+   "label": "Retry",
+   "style": "solid"
+  },
+  {
+   "from": "bc-retry-ok",
+   "to": "bc-updated",
+   "label": "Yes",
+   "style": "solid"
+  },
+  {
+   "from": "bc-retry-ok",
+   "to": "bc-retry-fail",
+   "label": "No",
+   "style": "solid"
+  },
+  {
+   "from": "bc-retry-fail",
+   "to": "bc-retry-ok",
+   "label": "Try again",
+   "style": "solid"
+  },
+  {
+   "from": "bc-retry-fail",
+   "to": "bc-update-failed",
+   "label": "Close",
+   "style": "back"
+  },
+  {
+   "from": "bc-update-failed",
+   "to": "bc-cancel-confirm",
+   "label": "Cancel broadcast",
+   "style": "solid"
+  },
+  {
+   "from": "bc-edit-locked",
+   "to": "bc-edit-retry-ok",
+   "label": "Retry save",
+   "style": "solid"
+  },
+  {
+   "from": "bc-edit-retry-ok",
+   "to": "bc-edit-updated",
+   "label": "Yes",
+   "style": "solid"
+  },
+  {
+   "from": "bc-edit-retry-ok",
+   "to": "bc-edit-retry-fail",
+   "label": "No",
+   "style": "solid"
+  },
+  {
+   "from": "bc-edit-retry-fail",
+   "to": "bc-edit-retry-ok",
+   "label": "Try again",
+   "style": "solid"
+  },
+  {
+   "from": "bc-edit-retry-fail",
+   "to": "bc-edit-locked",
+   "label": "Close",
+   "style": "back"
   }
  ],
  "touchMeasured": "2026-10-05 — getBoundingClientRect of the control in the running build at 1920 x 1080 (#/list/import/<state>), screen px · Broadcast 2026-10-06, same method on #/broadcast/... (headless Chrome 1920 x 1080, ?panel=0); no touch where the control is below the 1080 fold (Schedule delivery, y 2043) or none fires the edge (the save itself) · Cancel a draft 2026-10-19, same method on a static build (#/broadcast/view/BC-0007[/cancel]) · Audience file read on Submit 2026-10-19, same method on a static build (#/broadcast/create/confirm-invalid, file-blocked, check-fail) · Download report 2026-10-22, same method on a static build (#/broadcast, #/broadcast/download) · Import redrawn 22 Oct 2026 (checks on Import), same method on a static build (#/list/import/<state>)"

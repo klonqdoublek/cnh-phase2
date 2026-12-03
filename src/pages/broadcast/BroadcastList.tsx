@@ -47,14 +47,21 @@ export type BroadcastListProps = {
 
 const PAGE_SIZE = 50
 
-/** The status, and on the row's hover its Download report — one broadcast, one
- *  file. The mark sits at one position on every row, 20 clear of the widest
+/** The status, and its Download report, always shown on a row whose report is
+ *  ready (BA Natsinee, 12 Nov 2026: "always displayed", no hover; was on the
+ *  row's hover or focus only) — one broadcast, one file. The mark sits at one position on every row, 20 clear of the widest
  *  badge (Processing, 74.3 at size M), as Notification management places its
  *  download. */
 function StatusCell({ broadcast, onDownload }: { broadcast: Broadcast; onDownload: (b: Broadcast) => void }) {
   return (
     <div className="relative flex w-full items-center">
       <BroadcastStatus status={broadcast.status} />
+      {/* Its last update did not finish (BA, 5 Nov 2026): a Caution mark beside the badge. */}
+      {broadcast.updateFailed && (
+        <span role="img" aria-label={BROADCAST_COPY.updateFailedMark} title={BROADCAST_COPY.updateFailedMark} className="ml-[var(--space-2)] inline-flex">
+          <Icon slug="caution" size={16} color="var(--color-icon-caution-default)" />
+        </span>
+      )}
       {reportReady(broadcast) && (
         <button
           type="button"
@@ -64,7 +71,7 @@ function StatusCell({ broadcast, onDownload }: { broadcast: Broadcast; onDownloa
             onDownload(broadcast)
           }}
           onKeyDown={(e) => e.stopPropagation()}
-          className="invisible absolute top-1/2 left-[95px] inline-flex h-[16px] w-[24px] -translate-y-1/2 cursor-pointer items-center group-focus-within:visible group-hover:visible"
+          className="absolute top-1/2 left-[95px] inline-flex h-[16px] w-[24px] -translate-y-1/2 cursor-pointer items-center"
         >
           <Icon slug="download" size={16} color="var(--color-icon-highlight-default)" />
         </button>
@@ -271,7 +278,9 @@ export function BroadcastList({
         title={
           created?.cancelled
             ? BROADCAST_COPY.cancelledTitle
-            : created?.draft
+            : created?.updated
+              ? BROADCAST_COPY.updatedTitle
+              : created?.draft
               ? BROADCAST_COPY.draftTitle
               : BROADCAST_COPY.createdTitle
         }
@@ -280,7 +289,9 @@ export function BroadcastList({
             ? ''
             : created.cancelled
               ? BROADCAST_COPY.cancelledBody(created.name)
-              : created.draft
+              : created.updated
+                ? BROADCAST_COPY.updatedBody(created.name)
+                : created.draft
                 ? BROADCAST_COPY.draftBody(created.name)
                 : BROADCAST_COPY.createdBody(created.name)
         }

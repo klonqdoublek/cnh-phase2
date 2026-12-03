@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { UploadZone } from '@/components/upload/UploadZone'
-import { UploadedFile } from '@/components/upload/UploadedFile'
+import { FileUpload } from '@/components/upload/CoreFileUpload'
 import { DateTimeInput } from '@/components/fields/DateTimeInput'
 import { TimeInput } from '@/components/fields/TimeInput'
 import { Alert } from '@/bbl/alert'
@@ -99,8 +98,9 @@ export function BasicInfo({ f }: F) {
         className={HALF}
         value={f.name}
         max={100}
-        error={f.errors.name}
+        error={f.nameError}
         placeholder="e.g. October Customer Campaign"
+        disabled={f.locked}
         onChange={f.setName}
       />
       {/* Text Area (DS team, 25 Nov 2026; Figma 1693:350959): a fixed 90 box
@@ -113,8 +113,9 @@ export function BasicInfo({ f }: F) {
         className={cn(HALF, DESCRIPTION_BOX)}
         value={f.description}
         max={250}
-        error={f.errors.description}
+        error={f.descriptionError}
         placeholder="What this broadcast is for"
+        disabled={f.locked}
         onChange={f.setDescription}
       />
     </FormSectionCard>
@@ -125,36 +126,34 @@ export function BasicInfo({ f }: F) {
 
 /** Service code, recipient type, the upload (its preview under the file) and
  *  the ID column, one under the other at full width (requester, 22 Oct 2026:
- *  top to bottom). The upload is the CMS prototype's zone and file slot
- *  (components/upload) — webds ships no upload control (gap). */
+ *  top to bottom). The upload is the Core Website Design Library File Upload,
+ *  as Import (components/upload/CoreFileUpload; webds ships no upload control,
+ *  gap). No drag and drop (BA Natsinee, 26 Nov 2026): files come from the
+ *  chooser only. Until 27 Nov 2026 it was the CMS prototype's zone and slot. */
 export function AudienceFile({ f }: F) {
   return (
     <FormSectionCard title="Upload Audience file">
       <ServiceCode f={f} />
       <RecipientType f={f} />
       <div data-error={f.errors.file ? 'true' : undefined} className={cn('flex min-w-0 flex-col gap-[var(--space-2)]', HALF)}>
-        <FieldLabel required>Upload File</FieldLabel>
+        <FieldLabel required colour={f.locked ? 'disabled' : undefined}>Upload File</FieldLabel>
         {f.file ? (
           <FileResult f={f} />
         ) : (
-          <UploadZone
-            buttonLabel={BROADCAST_COPY.browse}
-            hint={[BROADCAST_COPY.dropTitle, BROADCAST_COPY.dropHint]}
+          <FileUpload
+            state={f.errors.file ? 'error' : 'default'}
+            title={BROADCAST_COPY.browse}
+            description={
+              <>
+                {BROADCAST_COPY.dropTitle}
+                <br />
+                {BROADCAST_COPY.dropHint}
+              </>
+            }
             accept=".csv,.xlsx,text/csv"
-            /* One file at a time (BA MoM, 29 Oct 2026): a drag of two or more turns the
-               zone Negative with "1 File Only", held after the drop, as Import's zone. */
-            maxFiles={1}
-            tooManyHint={BROADCAST_COPY.oneFile}
-            error={f.tooMany || !!f.errors.file}
-            errorHint={f.tooMany ? BROADCAST_COPY.oneFile : undefined}
             onFiles={f.pick}
-            className="min-h-[164px]"
+            inlineMessage={f.errors.file}
           />
-        )}
-        {f.errors.file && (
-          <InlineMessage appearance="negative" size="s">
-            {f.errors.file}
-          </InlineMessage>
         )}
       </div>
       <ColumnSelect f={f} />
@@ -171,17 +170,12 @@ function FileResult({ f }: F) {
   const bad = !!f.read && !f.read.ok
   return (
     <div className="flex flex-col gap-[var(--space-3)]">
-      <UploadedFile
-        name={file.name}
-        error={bad}
-        meta={
-          f.read
-            ? f.read.ok
-              ? sizeLabel(file.size)
-              : f.read.message
-            : BROADCAST_COPY.checking
-        }
-        onRemove={f.clearFile}
+      <FileUpload
+        state={bad ? 'upload-error' : 'upload-success'}
+        fileName={file.name}
+        fileMetadata={f.read ? (f.read.ok ? sizeLabel(file.size) : undefined) : BROADCAST_COPY.checking}
+        inlineMessage={f.read && !f.read.ok ? f.read.message : undefined}
+        onRemove={f.locked ? undefined : f.clearFile}
       />
       {f.checking && (
         <div className="flex justify-center p-[var(--space-4)]">
@@ -285,7 +279,7 @@ const RECIPIENT_TYPES: { value: RecipientTypeValue; description: string }[] = [
 function RecipientType({ f }: F) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-[var(--space-2)]', HALF)}>
-      <FieldLabel required>Select Recipient type</FieldLabel>
+      <FieldLabel required colour={f.locked ? 'disabled' : undefined}>Select Recipient type</FieldLabel>
       {/* One grid column each (DS team, 25 Nov 2026): three equal options,
           gutter 24, across half the card. */}
       <div role="radiogroup" aria-label="Recipient type" className="flex gap-[var(--space-6)]">
@@ -296,6 +290,7 @@ function RecipientType({ f }: F) {
             label={RECIPIENT_TYPE_LABEL[t.value]}
             description={t.description}
             className="min-w-0 flex-1"
+            disabled={f.locked}
             onSelect={() => f.setRecipientType(t.value)}
           />
         ))}
@@ -318,6 +313,7 @@ function ServiceCode({ f }: F) {
       options={BROADCAST_SERVICE_CODES}
       error={f.errors.serviceCode}
       placeholder="Select service code"
+      disabled={f.locked}
       onChange={f.setServiceCode}
     />
   )
@@ -335,7 +331,7 @@ function ColumnSelect({ f }: F) {
       required
       value={f.column}
       options={f.audience?.headers ?? []}
-      disabled={!f.audience}
+      disabled={!f.audience || f.locked}
       error={f.errors.column}
       hint={hint}
       placeholder="Select column"
@@ -482,11 +478,6 @@ export function ChannelAlert({ f }: F) {
   )
 }
 
-/** Step 3's note before a file is uploaded: no column to add yet. No `$`
- *  note: the shortcut is easy to learn (requester, 4 Nov 2026). */
-export const noFieldsNote = (f: BroadcastForm) =>
-  f.fields.length ? undefined : 'Dynamic fields can be added once the audience file is uploaded.'
-
 /** Step 3, the channel cards. A dynamic field goes in two
  *  ways (BA & Dev feedback, 30 Oct 2026, "Option 2 + 3"): the button in each
  *  message box's top-right corner opens the file's columns (Idea 2.2, moved
@@ -531,14 +522,25 @@ export function MessageContent({ f, focus }: F & { focus: FocusRef }) {
             key={c}
             /* Name to first field 24, the pattern's 32 read too far (Korarit, 4 Nov 2026). */
             className="min-w-0 gap-[var(--space-6)] [&_.webds-pattern-form-section-card-3]:flex-1"
-            title={c}
-            toggle={single ? undefined : { on, onToggle: (v) => f.setChannel(c, v) }}
+            title={
+              /* Locked: the pattern's switch has no disabled state, so the card
+                 draws it in the title, where the pattern puts it (gap 16). */
+              f.locked && !single ? (
+                <span className="flex items-center gap-[var(--space-4)]">
+                  <ToggleSwitch toggled={on} disabled aria-label={c} />
+                  {c}
+                </span>
+              ) : (
+                c
+              )
+            }
+            toggle={single || f.locked ? undefined : { on, onToggle: (v) => f.setChannel(c, v) }}
             invalid={invalid}
             rowGap={4}
           >
             {/* Fields left, the preview right, as the deck draws Email (30 Oct 2026). */}
             <ChannelBody>
-              <ChannelFields f={f} channel={c} on={on} tint={tint} insert={hasFields ? insert : undefined} />
+              <ChannelFields f={f} channel={c} on={on} locked={f.locked} tint={tint} insert={hasFields ? insert : undefined} />
               <MessagePreview channel={c} content={f.content} audience={f.audience} on={on} />
             </ChannelBody>
           </FormSectionCard>
@@ -589,9 +591,11 @@ function ChannelFields({
   f,
   channel,
   on,
+  locked,
   tint,
   insert,
-}: F & { channel: Channel; on: boolean; tint?: Tint; insert?: (token: string, key: keyof BroadcastContent) => void }) {
+}: F & { channel: Channel; on: boolean; locked?: boolean; tint?: Tint; insert?: (token: string, key: keyof BroadcastContent) => void }) {
+  const off = !on || locked
   const box = (
     id: keyof BroadcastContent,
     label: string,
@@ -605,7 +609,7 @@ function ChannelFields({
           id={id}
           label={label}
           required={!optional}
-          disabled={!on}
+          disabled={off}
           value={f.content[id]}
           max={CONTENT_MAX[id]}
           error={f.fieldError(id, on)}
@@ -613,7 +617,7 @@ function ChannelFields({
           onChange={f.setC(id)}
           multiline={rest.multiline}
           tint={tint}
-          toolbar={<FieldMenuButton f={f} label={`Add dynamic field to ${label}`} disabled={!on} onInsert={(t) => insert?.(t, id)} />}
+          toolbar={<FieldMenuButton f={f} label={`Add dynamic field to ${label}`} disabled={off} onInsert={(t) => insert?.(t, id)} />}
         />
       )
     return (
@@ -621,7 +625,7 @@ function ChannelFields({
         id={id}
         label={label}
         required={!optional}
-        disabled={!on}
+        disabled={off}
         value={f.content[id]}
         max={CONTENT_MAX[id]}
         error={f.fieldError(id, on)}
@@ -654,7 +658,7 @@ function ChannelFields({
             77 tall): the preview takes the card's right half, so a pair side by
             side cut the address placeholder short (30 Oct 2026). */}
         {box('emailSenderName', 'Sender name', 'Enter sender name')}
-        {box('emailSenderAddress', 'Sender email address', 'Enter sender email address (optional)', { optional: true })}
+        {box('emailSenderAddress', 'Sender email address', 'Enter sender email address')}
       </>
     )
   return box('smsMessage', 'SMS message', 'Enter SMS message', { multiline: true })
@@ -670,6 +674,7 @@ export function Delivery({ f }: F) {
           on={f.mode === 'now'}
           label="Send as soon as possible"
           description="Start sending after you submit this broadcast."
+          disabled={f.locked}
           onSelect={() => {
             f.setMode('now')
             f.clear('startDate', 'startTime')
@@ -679,6 +684,7 @@ export function Delivery({ f }: F) {
           on={f.mode === 'schedule'}
           label="Schedule delivery"
           description="Choose a date and time to start sending."
+          disabled={f.locked}
           onSelect={() => f.setMode('schedule')}
         />
       </div>
@@ -690,12 +696,14 @@ export function Delivery({ f }: F) {
           {/* One field, as CMS's Effective date: webds' Date Time Picker. The
               form still keeps the date and the time apart. */}
           <DateTimeInput
-            label="Start date and time"
+            label="Delivery date"
+            placeholder="Select delivery date and time"
             required
             className="w-full"
             value={f.startDate && f.startTime ? `${f.startDate}T${f.startTime}` : ''}
             min={ymd(new Date())}
             minuteStep={5}
+            disabled={f.locked}
             error={!!(f.errors.startDate || f.errors.startTime)}
             message={f.errors.startDate ?? f.errors.startTime}
             onChange={(v) => {
@@ -741,7 +749,7 @@ function Outlook({ f }: F) {
  *  310:7441), 32 apart (requester, 5 Nov 2026). Its trash is
  *  the card's, in the top-right corner. */
 function DndRuleRow({ f, rule, index }: F & { rule: DndRule; index: number }) {
-  const off = !f.dnd.enabled
+  const off = !f.dnd.enabled || f.locked
   const daysError = f.errors[`dndDays:${rule.id}`]
   const timeError = f.errors[`dndTime:${rule.id}`]
   const which = f.dnd.rules.length > 1 ? ` ${index + 1}` : ''
@@ -822,7 +830,7 @@ function DndRuleRow({ f, rule, index }: F & { rule: DndRule; index: number }) {
 }
 
 function RemoveRule({ f, id, which }: F & { id: string; which: string }) {
-  const off = !f.dnd.enabled
+  const off = !f.dnd.enabled || f.locked
   return (
     <span className="ml-auto flex shrink-0">
       <IconButton
@@ -851,7 +859,7 @@ export function DndCard({ f }: F) {
     <FormSectionCard
       title={
         <span className="flex items-center gap-[var(--space-4)]">
-          <ToggleSwitch toggled={dnd.enabled} aria-label="Do Not Disturb" onClick={() => f.setDndEnabled(!dnd.enabled)} />
+          <ToggleSwitch toggled={dnd.enabled} disabled={f.locked} aria-label="Do Not Disturb" onClick={() => f.setDndEnabled(!dnd.enabled)} />
           <span className="flex flex-col">
             <span>Do Not Disturb (DND)</span>
             {/* The maximum joins the note (requester, 6 Nov 2026, after the BA's 3-period limit). */}
@@ -878,7 +886,7 @@ export function DndCard({ f }: F) {
           hiding over a disabled button, the note above says why). */}
       {dnd.rules.length < DND_MAX_PERIODS && (
         <span className="flex">
-          <OutlineButton disabled={!dnd.enabled} onClick={f.addDndRule}>
+          <OutlineButton disabled={!dnd.enabled || f.locked} onClick={f.addDndRule}>
             Add more period
             <Icon slug="plus" size={16} color="currentColor" />
           </OutlineButton>
