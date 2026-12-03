@@ -16,6 +16,12 @@ export const FORM_PRESETS = [
   'channel-typing',
   'channel-errors',
   'draft-no-name',
+  'over-max',
+  'unknown-field',
+  'no-column',
+  'schedule-empty',
+  'schedule-past',
+  'dnd-errors',
   'filled',
   'quiet',
   'dnd-rules',
@@ -246,6 +252,38 @@ const emailTyped: FormSeed = {
   content: { ...EMPTY_CONTENT, emailSubject: SUBJECT },
 }
 
+/* Validation cases for the dev hand-off (requester, 27 Nov 2026: "เก็บเคส
+ * error validation ให้ครบ"). Each one is the filled form with one rule broken
+ * and Submit pressed on arrival, so the errors are Submit's own. The text is
+ * the filled description repeated, cut 20 characters past each maximum. */
+const over = (max: number) => {
+  const run = `${filled.description} `
+  return run.repeat(Math.ceil((max + 20) / run.length)).slice(0, max + 20)
+}
+const OVER_MAX: FormSeed = {
+  ...filled,
+  channels: ['Push notification', 'Email', 'SMS'],
+  name: over(100),
+  description: over(250),
+  content: {
+    pushTitle: over(255),
+    pushBody: over(2048),
+    pushDeeplink: over(2048),
+    emailSubject: over(255),
+    emailBody: over(2048),
+    emailSenderName: over(255),
+    emailSenderAddress: over(255),
+    smsMessage: over(800),
+  },
+  press: 'submit',
+}
+/** One quiet period with no day and the same start and end. */
+const BROKEN_DND: Dnd = {
+  enabled: true,
+  rules: [{ id: 'dnd-broken', days: [], allDay: false, from: '22:00', to: '22:00' }],
+  timeZone: 'Asia/Bangkok',
+}
+
 /** Days until the next Monday–Thursday, so a 21:00 start lands in the quiet period. */
 export const nextWeekday = () => {
   const today = new Date()
@@ -312,6 +350,19 @@ export function formSeed(preset: FormPreset): FormSeed {
       return { ...emailTyped, press: 'submit' }
     case 'draft-no-name':
       return { press: 'draft' }
+    case 'over-max':
+      return OVER_MAX
+    /* A `${…}` the file has no column for (made up: the file has no POLICY_NO). */
+    case 'unknown-field':
+      return { ...filled, content: { ...(filled.content as BroadcastContent), emailSubject: 'Special offer for ${POLICY_NO}' }, press: 'submit' }
+    case 'no-column':
+      return { ...filled, column: '', press: 'submit' }
+    case 'schedule-empty':
+      return { ...filled, mode: 'schedule', press: 'submit' }
+    case 'schedule-past':
+      return { ...filled, mode: 'schedule', start: { inDays: -1, time: '09:00' }, press: 'submit' }
+    case 'dnd-errors':
+      return { ...filled, dnd: BROKEN_DND, press: 'submit' }
     case 'filled':
       return filled
     case 'quiet':

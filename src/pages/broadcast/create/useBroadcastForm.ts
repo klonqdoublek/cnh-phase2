@@ -57,15 +57,22 @@ export const CONTENT_MAX: Record<keyof BroadcastContent, number> = {
   emailSenderAddress: 255,
 }
 
-/** A message field over its maximum, shown while it is typed. Typing goes on;
- *  the error shows at once and Submit stays blocked. Length is the only rule
+/** A field over its maximum. Shown live while typing (V.4.3) and checked
+ *  again on Submit, which stays blocked until it is fixed; typing past the
+ *  maximum is allowed and the counter keeps counting (requester, 30 Nov 2026:
+ *  real-time plus Submit on every field, Broadcast name and Description too;
+ *  27 Nov it was Submit only). Length is the only rule
  *  (BA sync, 9 Nov 2026: every input field checks its max characters only; the
  *  V.4.3 allowed list and forbidden runs are gone, to let users type any
  *  character). */
 export function textProblem(key: keyof BroadcastContent, value: string) {
   return value.length > CONTENT_MAX[key] ? BROADCAST_COPY.msgMax(CONTENT_MAX[key]) : undefined
 }
+const overMax = (value: string, max: number) => (value.length > max ? BROADCAST_COPY.msgMax(max) : undefined)
 const LIVE = (message: string) => /^Maximum \d+ characters allowed\.$/.test(message)
+/** Live error first, else the last Submit's that is not a length error (a
+ *  length error follows the text as it changes). */
+const shown = (live: string | undefined, kept: string | undefined) => live ?? (kept && !LIVE(kept) ? kept : undefined)
 
 export type FormErrors = Partial<
   Record<
@@ -420,18 +427,19 @@ export function useBroadcastForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  /** The error a message field shows: what its value breaks right now (live),
-   *  else the last Submit's (required, unknown field), which stays until the
-   *  next Submit. An off card shows none: what was typed is kept, unchecked. */
-  const fieldError = (key: keyof BroadcastContent, on: boolean) => {
-    if (!on) return undefined
-    const live = textProblem(key, content[key])
-    const kept = errors[key]
-    return live ?? (kept && !LIVE(kept) ? kept : undefined)
-  }
+  /** The error a message field shows: over its maximum right now (live), else
+   *  the last Submit's (required, unknown field), which stays until the next
+   *  Submit. An off card shows none: what was typed is kept, unchecked. */
+  const fieldError = (key: keyof BroadcastContent, on: boolean) =>
+    on ? shown(textProblem(key, content[key]), errors[key]) : undefined
+  /** Broadcast name and Description the same way (requester, 30 Nov 2026). */
+  const nameError = shown(overMax(name, 100), errors.name)
+  const descriptionError = shown(overMax(description, 250), errors.description)
 
   return {
     fieldError,
+    nameError,
+    descriptionError,
     editing: !!initial,
     errors,
     clear,

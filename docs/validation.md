@@ -1,0 +1,140 @@
+# Validation rules (dev hand-off)
+
+Every input rule in the Phase 2 prototype, with its error copy, when it shows and a route that opens the state. Read it next to the code. If this file and `docs/requirements.md` disagree, `requirements.md` wins: it holds the rulings and their dates.
+
+Routes are hash routes on the dev server (`npm run dev`, http://localhost:5175). Add `?panel=0` to hide the Task flow button.
+
+## How errors behave (Create and Edit broadcast)
+
+- **Character limit: live, and again on Submit.** A text field over its maximum (Broadcast name, Description, every message field) turns Error while the user types, and Submit stays blocked until it is fixed. Typing past the limit is allowed; the counter (`120/100`) always counts. The error goes as soon as the text is back within the limit (requester, 30 Nov 2026; 27–30 Nov it showed on Submit only, before 27 Nov message fields were live and Broadcast name and Description on Submit only).
+- **Every other rule is checked on Submit.** Required fields, the file, the ID column, an unknown `${FIELD}`, the schedule and Do Not Disturb fire on Submit only.
+- **Submit errors stay until the next Submit.** Fixing a field does not clear its Submit error. The next Submit checks everything again. This is CNH Phase 1's *Error behavior* (Figma `JjvzdUwg5LlKHDQvo2fny0` 123:95723).
+- **Only a field that goes away drops its error:** a channel card switched off, a quiet period removed, Do Not Disturb switched off, or *Send as soon as possible* picked.
+- **DS states.** A field with an error uses the webds field's own Error states: `Error` (empty), `Error - Typing` (focused with a value) and `Error - Completed` (a value, not focused). The box border and the message turn Negative, the counter stays. No component is restyled for errors.
+- **Scroll.** After a Submit with errors, the page scrolls to the first field with an error (`[data-error="true"]`).
+- **A switched-off channel card** keeps what was typed and is not checked.
+
+## Create / Edit broadcast
+
+Code: `src/pages/broadcast/create/useBroadcastForm.ts` (`validate`, `saveDraft`), copy in `src/data/broadcast.ts` (`BROADCAST_COPY`).
+
+### Step 1: Basic information
+
+| Field | Required | Max | Error | Route |
+|---|---|---|---|---|
+| Broadcast name | Yes (spaces only count as empty) | 100 | *This field is required* / *Maximum 100 characters allowed.* | `#/broadcast/create/errors`, `#/broadcast/create/over-max` |
+| Description (Text Area, line breaks allowed) | No | 250 | *Maximum 250 characters allowed.* | `#/broadcast/create/over-max` |
+
+Name and description are saved trimmed. The limit is checked on the length as typed.
+
+### Step 2: Validate Audience file
+
+| Field | Rule | Error | When | Route |
+|---|---|---|---|---|
+| Service code | Required. One option today: `BROADCASTNOTI` | *This field is required* | Submit | `#/broadcast/create/errors` |
+| Select Recipient type | Always set (CIS ID by default) | none | | |
+| Upload File | Required | *Upload an audience file to continue* | Submit | `#/broadcast/create/errors` |
+| Upload File | `.csv` or `.xlsx` only | *Invalid file format. Only .csv and .xlsx files can be uploaded* | On pick | `#/broadcast/create/file-error` |
+| Upload File | 10 MB at most (10,485,760 bytes) | *The file is larger than 10 MB* | On pick | Pick any file over 10 MB |
+| Upload File | One file at a time | *1 File Only* (the zone turns Negative, no file is taken) | On drop | Drop two files on the zone |
+| ID column (*CIS ID column* / *Email address column* / *Mobile number column*) | Required once a file is read | *Select the column that identifies each recipient* | Submit | `#/broadcast/create/no-column` |
+
+On pick, only the type and size are checked (BA, 19 Oct 2026). The whole file is read on Submit, after every field passes:
+
+| Case | What shows | Route |
+|---|---|---|
+| File has no rows | Dialog *Unable to submit the broadcast*, body *The file has no recipients*, **Close** / **Try again** | |
+| File has no valid recipient | Same dialog, body *The file has no valid recipients. Fix the file and upload it again* | `#/broadcast/create/file-blocked` |
+| The read fails (system) | Same dialog, **Close** / **Try again** | `#/broadcast/create/check-fail` |
+
+**Close** leaves the reason under Upload File. **Try again** reads the file again. The reason text comes from the backend in production (PROPOSAL, pending BA, Q16).
+
+Row rules the job applies (the prototype runs them on Submit; invalid rows are skipped, not shown):
+
+| Recipient type | Row is invalid when |
+|---|---|
+| CIS ID | Empty, or a duplicate CIS ID |
+| Email | Empty, not `x@y.z`, or a duplicate (case-insensitive) |
+| SMS | Empty, not 9–15 digits with an optional leading `+` (spaces and dashes ignored), or a duplicate |
+
+No row or column limit (requester, 4 Nov 2026). No check that the picked column holds the right kind of data (BA, 12 Nov 2026).
+
+### Step 3: Create broadcast message
+
+| Card | Field | Required | Max |
+|---|---|---|---|
+| Push notification | Push title | Yes | 255 |
+| Push notification | Push message | Yes | 2048 |
+| Push notification | Deep link | No | 2048 |
+| Email | Email subject | Yes | 255 |
+| Email | Email content | Yes | 2048 |
+| Email | Sender name | Yes | 255 |
+| Email | Sender email address | No | 255 |
+| SMS | SMS message | Yes | 800 |
+
+| Rule | Error | Route |
+|---|---|---|
+| No channel switched on (CIS ID only; Email and SMS always have their one channel) | Negative Alert above the cards: *Please enable at least 1 notification channel* | `#/broadcast/create/no-channel` |
+| Required field empty (spaces only count as empty) | *This field is required* | `#/broadcast/create/channel-errors` |
+| Over the maximum | *Maximum N characters allowed.* | `#/broadcast/create/over-max` |
+| A `${FIELD}` with no matching column in the file (message boxes only: Push title, Push message, Email subject, Email content, SMS message) | *${FIELD} is not a column in the audience file* (several: *${A}, ${B} are not columns in the audience file*) | `#/broadcast/create/unknown-field` |
+
+One message per field, in this order: required, then the maximum, then the unknown field.
+
+**Characters:** any character is allowed (BA sync, 9 Nov 2026). The V.4.3 allowed list and the forbidden runs (`<#…>`, `<@…>`, `[=…]`, `[#…]`) are not used in Broadcast.
+
+**No format check** on Deep link or Sender email address (requester, 2 Nov 2026, as CNH Template Management V.4.3). Only their length is checked.
+
+### Step 4: Select Delivery Date
+
+| Rule | Error | Route |
+|---|---|---|
+| Schedule delivery: date and time required | *This field is required* | `#/broadcast/create/schedule-empty` |
+| Schedule delivery: start later than now | *Start must be later than the current time* | `#/broadcast/create/schedule-past` |
+| Do Not Disturb on: each period needs at least one day | *Select at least 1 day* | `#/broadcast/create/dnd-errors` |
+| Do Not Disturb on: a period that is not All day cannot start and end at the same time | *The quiet period cannot start and end at the same time* | `#/broadcast/create/dnd-errors` |
+| Do Not Disturb leaves no time to send (the periods together cover every day, all day) | Alert on the card turns Negative: *Do Not Disturb covers every day, all day. No message will be sent.* Submit is blocked. While editing, the same Alert shows as a Caution. | `#/broadcast/create/dnd-all-week`, `#/broadcast/create/dnd-all-week-hours`, `#/broadcast/create/dnd-all-week-submit` |
+| At most 3 quiet periods | No error: the add button is hidden at 3 | `#/broadcast/create/dnd-rules`, then add a third period |
+
+### Save draft
+
+| Rule | Error | Route |
+|---|---|---|
+| Broadcast name required | *Enter a broadcast name to save a draft* (replaces every other error on the form) | `#/broadcast/create/draft-no-name` |
+
+Save draft checks nothing else: no maximum, no file read, no channel. A draft can hold a value over its limit; Submit catches it. Open question for the BA.
+
+### System failures
+
+| Case | What shows | Route |
+|---|---|---|
+| Submit fails | *Unable to submit the broadcast*, **Close** / **Try again** | `#/broadcast/create/fail`, `#/broadcast/create/fail-dialog` |
+| Create broadcast cannot load | *Unable to load information* | `#/broadcast/create/loading` (load fail on branch `add/broadcast-create-load-fail`, PR #129) |
+| Leave with unsaved changes | *Leave this page?* | `#/broadcast/create/leave` |
+
+## Import templates
+
+Code: `src/pages/notifications/ImportDialog.tsx`, copy in `src/data/import-spec.ts` (`IMPORT_COPY`).
+
+| Rule | Error | When | Route |
+|---|---|---|---|
+| A file is required | *Select a .jsonl file to import* | Import pressed | `#/list/import/no-file` |
+| `.jsonl` only | The chooser offers `.jsonl` only; another type is not taken | On pick | |
+| One file at a time | Chooser only (no drag and drop since 18 Nov 2026) | On pick | |
+| 10 MB at most | *Max file size: 10 MB* in the file's slot | Import pressed | `#/list/import/too-large` |
+| Upload fails | *Unable to import templates*, **Try again** | After upload | `#/list/import/failure` |
+| File name imported before | Dialog *Replace imported templates?*, **Replace** | After upload | `#/list/import/duplicate` |
+| Server job fails (PROPOSAL) | Status *Error* on View import status | After the job | `#/list/import/process-failed` |
+
+Row errors (for example *Missing template name*) are found by the server job and listed in the import's report, not in the dialog.
+
+## Notification management (Phase 1 Template form)
+
+Code: `src/pages/template/form-spec.ts`, `TemplateForm.tsx`. Transcribed from the original build and **not** changed for Phase 2. It differs from Broadcast:
+
+- The limit and the character rule show **while typing**.
+- Copy: *Character limit exceeded* and *You can use these special characters only ~ ฿ ^ _ : . / ?*; both at once, one per line.
+- Allowed: Thai, English, digits, space, line break and `~ ฿ ^ _ : . / ?`. Forbidden runs `<#…>`, `<@…>`, `[=…]`, `[#…]`. Raw-format fields skip the allowed list but keep the forbidden runs.
+- Edit leaves an unchanged value over its limit alone (saved under an older limit).
+
+Whether Phase 1 moves to Broadcast's rules (length only) is not decided.

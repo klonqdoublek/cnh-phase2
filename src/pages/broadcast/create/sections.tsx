@@ -98,7 +98,7 @@ export function BasicInfo({ f }: F) {
         className={HALF}
         value={f.name}
         max={100}
-        error={f.errors.name}
+        error={f.nameError}
         placeholder="e.g. October Customer Campaign"
         onChange={f.setName}
       />
@@ -112,7 +112,7 @@ export function BasicInfo({ f }: F) {
         className={cn(HALF, DESCRIPTION_BOX)}
         value={f.description}
         max={250}
-        error={f.errors.description}
+        error={f.descriptionError}
         placeholder="What this broadcast is for"
         onChange={f.setDescription}
       />
