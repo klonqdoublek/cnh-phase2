@@ -23,14 +23,14 @@ Headless Chrome on this machine needs `--no-proxy-server`, or every request to t
 
 ## Routes
 
-Hash routes, one per state, the same as the original build — the flow archive and the Task flow button point at them. `src/App.tsx` owns them all.
+Hash routes, one per state, the same as the original build — the flow archive points at them. `src/App.tsx` owns them all.
 
 - Notification management: `#/list`, `#/list/{loading,error,empty}`, `#/list/import[/<state>]` (job states `processing`, `process-failed`, `success` draw on the list with the dialog closed: `processing` holds the Import in progress toast), `#/create[/loading|/fail]`, `#/edit/<id>`
 - Import Template: `#/import-template`, `#/import-template/{loading,error,empty,import}`, `#/import-template/view/<id>[/download]` (seeded ids `IMP-0005`…`IMP-0012`; a submitted job is `IMP-J<n>`)
 - Broadcast: `#/broadcast`, `#/broadcast/{loading,error,empty,submitted,draft-saved,cancelled,download-success,download-failed}`, `#/broadcast/download[/fail]`, `#/broadcast/create[/<preset>|/loading|/fail]`, `#/broadcast/view/<id>[/cancel|/cancel-fail|/download[/fail]]`, `#/broadcast/edit/<id>[/loading|/fail]`
 - `#/login`
 
-There is no Prototype control: it was removed at design freeze (3 Dec 2026), so every state is reached by its route above (or the Task flow). Import Template has no sidebar item: the Import button's menu opens it (`#/list/import-menu` shows the menu open). `?panel=0` hides the Task flow button (the task flow renders screens in iframes with it). `?flow=1` opens the task flow on load.
+There is no Prototype control and no Task flow button: both were removed at design freeze (3 Dec 2026), so every state is reached by its route above. Import Template has no sidebar item: the Import button's menu opens it (`#/list/import-menu` shows the menu open).
 
 ## Design system — webds
 
@@ -61,6 +61,6 @@ src/pages/notifications/    list (Dashboard) + Import dialog
 src/pages/template/         Create/Edit notification + view drawer
 src/pages/broadcast/        list, drawer (list/), Create/Edit (create/)
 src/data/                   records, copy and rules ported from the original
-src/prototype/              Task flow runner (dev chrome, not product UI)
+src/prototype/              leftovers of the removed prototype chrome, to delete (not product UI)
 .reference/                 the original build, for comparison only
 ```
