@@ -570,7 +570,7 @@ function ChannelBody({ children }: { children: [React.ReactNode, React.ReactNode
     return () => observer.disconnect()
   }, [])
   return (
-    <div className="grid min-h-[270px] grid-cols-2 items-stretch gap-[var(--space-6)]">
+    <div className="grid min-h-[270px] grid-cols-1 items-stretch min-[768px]:grid-cols-2 gap-[var(--space-6)]">
       <div ref={fields} className="flex min-w-0 flex-col gap-[var(--space-4)]">
         {children[0]}
       </div>
@@ -686,7 +686,7 @@ export function Delivery({ f }: F) {
           2026). No End date (BA MoM, 29 Oct 2026; 14–29 Oct an optional End
           sat on the right, BA's Q2 answer). */}
       {f.mode === 'schedule' && (
-        <div className="grid grid-cols-2 items-start gap-[var(--space-6)]">
+        <div className="grid grid-cols-1 items-start gap-[var(--space-6)] min-[768px]:grid-cols-2">
           {/* One field, as CMS's Effective date: webds' Date Time Picker. The
               form still keeps the date and the time apart. */}
           <DateTimeInput
@@ -810,7 +810,9 @@ function DndRuleRow({ f, rule, index }: F & { rule: DndRule; index: number }) {
           on={rule.allDay}
           onChange={(allDay) => f.setDndRule(rule.id, { allDay })}
         />
-        <div className="flex items-start gap-[var(--space-4)]">
+        {/* On Device S (under 768) the boxes stack, "to" between them: side by
+            side they are too narrow to show a time. */}
+        <div className="flex flex-col gap-[var(--space-2)] min-[768px]:flex-row min-[768px]:items-start min-[768px]:gap-[var(--space-4)]">
           <TimeInput
             label={fromLabel}
             hideLabel
@@ -819,7 +821,7 @@ function DndRuleRow({ f, rule, index }: F & { rule: DndRule; index: number }) {
             disabled={off || rule.allDay}
             onChange={(v) => f.setDndRule(rule.id, { from: v })}
           />
-          <span className="flex h-[56px] shrink-0 items-center type-body-m text-[var(--color-text-secondary-default)]">to</span>
+          <span className="flex shrink-0 items-center type-body-m text-[var(--color-text-secondary-default)] min-[768px]:h-[56px]">to</span>
           <TimeInput
             label={`Quiet period${which} to`}
             hideLabel
