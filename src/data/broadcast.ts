@@ -29,8 +29,6 @@ export const BROADCAST_COPY = {
      "and 1,000 recipients" dropped by the BA's MoM, 29 Oct 2026. The file has
      no row or column limit (requester, 4 Nov 2026). */
   dropHint: 'CSV or XLSX, up to 10 MB',
-  /* Two or more files dropped at once (BA MoM, 29 Oct 2026): CMS's copy, as Import reads. */
-  oneFile: '1 File Only',
   browse: 'Choose file',
   sample: 'Download sample file',
   noFile: 'Upload an audience file to continue',
