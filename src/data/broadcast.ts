@@ -56,6 +56,11 @@ export const BROADCAST_COPY = {
    *  error that blocks it (BA MoM, 29 Oct 2026; was a warning only). */
   dndNeverSends: 'Do Not Disturb covers every day, all day. No message will be sent.',
   submitFailTitle: 'Unable to submit the broadcast',
+  /* Composed, PROPOSAL (dev challenge, 3 Dec 2026): Edit reached for a broadcast that is
+     no longer a Draft — opened by link, or submitted by someone else while this page was open. */
+  notEditableTitle: 'Unable to edit the broadcast',
+  notEditableBody: 'This broadcast has been submitted and can no longer be edited.',
+  notEditableBack: 'Back to Broadcast message',
   createdTitle: 'Broadcast submitted',
   createdBody: (name: string) => `${name} will be sent outside the quiet period`,
   draftTitle: 'Draft saved',

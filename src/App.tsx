@@ -117,8 +117,11 @@ export default function App() {
     go('/broadcast')
   }
 
-  const editId = hash.match(/^#\/broadcast\/edit\/([A-Z]+-\d+)(?:\/(?:loading|fail))?$/)?.[1]
-  const editing = editId ? broadcasts.find((b) => b.id === editId && b.status === 'Draft') : undefined
+  const editId = hash.match(/^#\/broadcast\/edit\/([A-Z]+-\d+)(?:\/(?:loading|fail|changed(?:-dialog)?))?$/)?.[1]
+  /* Only a Draft can be edited. A link to any other status opens the page under the
+     Unable to edit dialog; its button lands on the list with that broadcast's drawer
+     open (dev, 3 Dec 2026). Was: the list, silently. */
+  const editing = editId ? broadcasts.find((b) => b.id === editId) : undefined
   if (editing)
     return (
       <BroadcastWizard
@@ -126,6 +129,15 @@ export default function App() {
         initial={editing}
         loading={hash.endsWith('/loading')}
         failNext={hash.endsWith('/fail')}
+        notEditable={editing.status !== 'Draft'}
+        changedNext={editing.status === 'Draft' && hash.endsWith('/changed')}
+        changedHeld={editing.status === 'Draft' && hash.endsWith('/changed-dialog')}
+        onNotEditable={() => {
+          /* `/changed`: someone else submitted the Draft, so the drawer shows it Queued. */
+          if (editing.status === 'Draft')
+            setBroadcasts((list) => list.map((x) => (x.id === editing.id ? { ...x, status: 'Queued' } : x)))
+          go(`/broadcast/view/${editing.id}`)
+        }}
         onBack={() => go('/broadcast')}
         onCreate={(b, kind) => {
           setBroadcasts((list) => list.map((x) => (x.id === editing.id ? { ...b, id: editing.id } : x)))
