@@ -18,9 +18,7 @@
 
     /* Linting */
     "noUnusedLocals": true,
-    /* Off: the installed webds task-flow-view (r/tools, 0.33) has an unused
-       map parameter, and installed files are not edited. */
-    "noUnusedParameters": false,
+    "noUnusedParameters": true,
     "erasableSyntaxOnly": false,
     "noFallthroughCasesInSwitch": true,
 

@@ -37,7 +37,7 @@ There is no Prototype control and no Task flow button: both were removed at desi
 Same rules as the CMS prototype:
 
 - **Nothing the registry ships may be hand-written.** Install with `scripts/webds-add.mjs`; files land at `src/<target>` byte-identical, so `npm run audit` can tell an install from an edit.
-- **Never edit `src/components/bbl/`, `src/components/patterns/` or `src/components/tools/`.** They are installed.
+- **Never edit `src/components/bbl/` or `src/components/patterns/`.** They are installed.
 - `@/bbl/*` and `@/patterns/*` alias onto those folders (`vite.config.ts`, `tsconfig.app.json`).
 - **Every value is a token.** No literal hex. App code imports `cn` from `@/lib/cn` (twMerge); `@/lib/utils` is the installed clsx-only one.
 - No dark mode. Fonts come from webds (`styles/bbl-fonts.css`).
@@ -45,7 +45,6 @@ Same rules as the CMS prototype:
 - **File upload is the CMS prototype's** (requester's call, 12 Oct 2026): `src/components/upload/` — `UploadZone` from CMS `EmptyAssetSlot`, `UploadedFile` from CMS `UploadedAssetSlot`. webds ships no upload control (gap). `FilePreviewDialog` from CMS `AssetPreviewModal`. Broadcast uses these. **Import uses the Core Website Design Library File Upload** (`src/components/upload/CoreFileUpload.tsx`, requester, 24 Nov 2026), hand-built because webds does not ship it: one file (15 Oct 2026), no Preview (BA, 22 Oct 2026), **no drag and drop** (BA, 18 Nov 2026), over 10 MB reads "Max file size: 10 MB".
 - **Borrow from CMS before building.** `docs/cms-components.md` lists what CMS hand-built, what CNH copied (and how it differs) and what is still there to borrow. Broadcast's open requirement questions and composed copy live in `docs/broadcast-gaps.md`.
 - Tailwind scans `src/` only (`source('./')` in `src/index.css`), so the 6 MB reference bundle stays out of the build.
-- `noUnusedParameters` is off because the installed `task-flow-view` has an unused map parameter.
 
 ## Content rule
 
@@ -61,6 +60,6 @@ src/pages/notifications/    list (Dashboard) + Import dialog
 src/pages/template/         Create/Edit notification + view drawer
 src/pages/broadcast/        list, drawer (list/), Create/Edit (create/)
 src/data/                   records, copy and rules ported from the original
-src/prototype/              leftovers of the removed prototype chrome, to delete (not product UI)
+src/prototype/              audience-fields.ts: `?fields=few` seeds a few-column audience file (prototype only, not product UI)
 .reference/                 the original build, for comparison only
 ```

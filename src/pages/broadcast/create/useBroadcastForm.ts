@@ -139,7 +139,7 @@ export function useBroadcastForm({
   changedHeld?: boolean
   preset?: FormPreset
   initial?: Broadcast
-  /** Prototype only: lets the Prototype control swap the seeded file. */
+  /** Prototype only: `?fields=` cuts the seeded file to a few columns. */
   adaptSeed?: (seed: FormSeed) => FormSeed
 }) {
   const [seed] = useState<FormSeed>(() => adaptSeed(initial ? fromDraft(initial) : preset ? formSeed(preset) : {}))
