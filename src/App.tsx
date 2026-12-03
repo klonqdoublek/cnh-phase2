@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BROADCASTS, deliveryReportCsv, deliveryReportName, type Broadcast, type ListToast } from '@/data/broadcast'
 import { LIST_TOAST, REPORT_DEMO_ID, formPreset, listPreset, reportPreset } from '@/data/broadcast-presets'
-import { IMPORT_HISTORY, IMPORT_PRESETS, type ImportPreset } from '@/data/import-spec'
+import { IMPORTED_RECORDS, IMPORT_PRESETS, recordKey, type ImportPreset } from '@/data/import-spec'
 import { TEMPLATES, type Template, type TemplateStatus } from '@/data/templates'
 import { fromValues, stampImported, toValues, togglesOf, type FormValues, type Toggles } from '@/data/template-form'
 import { go, useHash } from '@/lib/hash'
@@ -26,54 +26,33 @@ import { ImportDialog } from '@/pages/notifications/ImportDialog'
 const nextRunning = (list: Template[]) =>
   list.reduce((max, t) => Math.max(max, Number(t.id.replace(/\D/g, '')) || 0), list.length) + 1
 
-/** How long an imported row stays highlighted (PROPOSAL: 24 hours, pending BA). */
-const HIGHLIGHT_MS = 24 * 60 * 60 * 1000
-
 export default function App() {
   const hash = useHash()
   const [openTemplate, setOpenTemplate] = useState<Template | null>(null)
   const [downloadRequest, setDownloadRequest] = useState<Template | null>(null)
   const [notice, setNotice] = useState<ListNotice | null>(null)
   const [templates, setTemplates] = useState<Template[]>(TEMPLATES)
-  /** File name → ids of the templates its last import added (requester, 15 Oct 2026). */
-  const [importHistory, setImportHistory] = useState<Record<string, string[]>>(IMPORT_HISTORY)
+  /** Records imported before: template name (record key) → its id on the list (24 Nov 2026; was file name → ids, 15 Oct 2026). */
+  const [importedRecords, setImportedRecords] = useState<Record<string, string | null>>(IMPORTED_RECORDS)
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>(BROADCASTS)
   const [created, setCreated] = useState<ListToast | null>(null)
   const [openBroadcast, setOpenBroadcast] = useState<Broadcast | null>(null)
   const [openImport, setOpenImport] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
-  /* Rows an import just added are highlighted (PROPOSAL, 2 Nov 2026, pending BA): id → when it landed. */
-  const [fresh, setFresh] = useState<ReadonlyMap<string, number>>(new Map())
 
-  /* Puts imported templates on the list. Importing over a file replaces the templates its earlier import added. */
-  const landImport = (imported: Template[], fileName?: string, replace?: boolean) => {
-    const gone = new Set(replace && fileName ? importHistory[fileName] : [])
+  /* Puts imported templates on the list. Confirmed over records imported before, each such record's
+     earlier row gives way to the new one (the backend's job; the prototype stands in). */
+  const landImport = (imported: Template[], _fileName?: string, replace?: boolean) => {
+    const gone = new Set(
+      replace ? imported.map((t) => importedRecords[recordKey(t.name)]).filter((id): id is string => !!id) : [],
+    )
     const base = nextRunning(templates)
     const stamped = imported.map((t, i) => stampImported(t, base + i))
     setTemplates((list) => [...stamped, ...list.filter((t) => !gone.has(t.id))])
-    if (fileName) setImportHistory((h) => ({ ...h, [fileName]: stamped.map((t) => t.id) }))
-    const now = Date.now()
-    setFresh((m) => new Map([...m, ...stamped.map((t) => [t.id, now] as const)]))
+    setImportedRecords((r) => ({ ...r, ...Object.fromEntries(stamped.map((t) => [recordKey(t.name), t.id])) }))
   }
   /* Since 28 Oct 2026 (BA / Dev) Import submits a job; the templates land when the server is done, about 10 minutes later. */
   const importJobs = useImportJobs(landImport)
-
-  const unfresh = (gone: (id: string, landed: number) => boolean) =>
-    setFresh((m) => ([...m].some(([id, at]) => gone(id, at)) ? new Map([...m].filter(([id, at]) => !gone(id, at))) : m))
-
-  /* The highlight goes three ways (requester, 2 Nov 2026):
-     1. after HIGHLIGHT_MS, as Gmail's new mail stops standing out (?hl=<seconds> shortens it for a demo);
-     2. when the user leaves Notification management after seeing it, so a new visit starts plain;
-        a row that lands while the user is elsewhere keeps it until seen;
-     3. when the user opens that template. */
-  const highlightMs = (Number(new URLSearchParams(location.search).get('hl')) || 0) * 1000 || HIGHLIGHT_MS
-  useEffect(() => {
-    if (fresh.size === 0) return
-    const next = Math.min(...fresh.values()) + highlightMs - Date.now()
-    const timer = setTimeout(() => unfresh((_, at) => Date.now() - at >= highlightMs), Math.max(0, next))
-    return () => clearTimeout(timer)
-  }, [fresh, highlightMs])
-  const onNotificationList = hash === '' || hash === '#/' || hash.startsWith('#/list')
 
   /* Import Template shows each import's status as it was when the page opened (requester, 2 Nov 2026:
      the real list is not expected to update live; open, Dev). Jobs keep running; leaving and coming
@@ -86,17 +65,6 @@ export default function App() {
     setImportSnapshot((snap) => (snap && !retakeSnapshot.current ? snap : [...importJobs.history.map(recordOfJob), ...IMPORT_RECORDS]))
     retakeSnapshot.current = false
   }, [onImportTemplatePage, importJobs.history])
-  const seenFresh = useRef(new Set<string>())
-  useEffect(() => {
-    if (onNotificationList) {
-      fresh.forEach((_, id) => seenFresh.current.add(id))
-      return
-    }
-    if (seenFresh.current.size === 0) return
-    const seen = seenFresh.current
-    seenFresh.current = new Set()
-    unfresh((id) => seen.has(id))
-  }, [onNotificationList, fresh])
 
   const backToList = (n: ListNotice) => {
     setNotice(n)
@@ -211,7 +179,7 @@ export default function App() {
      `#/list/import-menu` shows the menu open. */
   const importMenuHeld = hash === '#/list/import-menu'
   const importRecords: ImportRecord[] = importSnapshot ?? [...importJobs.history.map(recordOfJob), ...IMPORT_RECORDS]
-  const importView = hash.match(/^#\/import-template\/view\/([A-Z]+-[A-Z]?\d+)(\/download|\/loading)?$/)
+  const importView = hash.match(/^#\/import-template\/view\/([A-Z]+-[A-Z]?\d+)(\/download(?:\/fail)?|\/loading)?$/)
   const importViewId = openImport ?? importView?.[1]
   const viewingImport = importViewId ? importRecords.find((r) => r.id === importViewId) : undefined
   const preset = listPreset(hash.match(/^#\/broadcast\/([a-z-]+)$/)?.[1])
@@ -244,7 +212,6 @@ export default function App() {
                   : 'ready'
           }
           onRetry={() => go('/import-template')}
-          onRefresh={() => setImportSnapshot([...importJobs.history.map(recordOfJob), ...IMPORT_RECORDS])}
         />
       ) : onBroadcast ? (
         <BroadcastList
@@ -281,17 +248,13 @@ export default function App() {
           onNoticeClose={() => setNotice(null)}
           onRetry={() => go('/list')}
           onCreate={() => go('/create')}
-          onOpenTemplate={(t) => {
-            setOpenTemplate(t)
-            unfresh((id) => id === t.id)
-          }}
-          highlightIds={new Set(fresh.keys())}
+          onOpenTemplate={setOpenTemplate}
           downloadRequest={downloadRequest}
           onDownloadRequestHandled={() => setDownloadRequest(null)}
           importPreset={importPreset}
           importMenuHeld={importMenuHeld}
           onViewImports={() => go('/import-template')}
-          importedNames={Object.keys(importHistory)}
+          importedRecords={Object.keys(importedRecords)}
           onImport={landImport}
           importJobs={importJobs}
         />
@@ -327,7 +290,7 @@ export default function App() {
       {onImportTemplate && (
         <ImportDialog
           open={importOpen || hash === '#/import-template/import'}
-          importedNames={Object.keys(importHistory)}
+          importedRecords={Object.keys(importedRecords)}
           onClose={() => {
             setImportOpen(false)
             if (hash === '#/import-template/import') go('/import-template')
@@ -345,7 +308,8 @@ export default function App() {
         <ImportTemplateDrawer
           key={`${viewingImport.id}${importView?.[2] ?? ''}`}
           record={viewingImport}
-          confirmingDownload={importView?.[2] === '/download'}
+          confirmingDownload={!!importView?.[2]?.startsWith('/download')}
+          downloadFailNext={importView?.[2] === '/download/fail'}
           holdLoading={importView?.[2] === '/loading'}
           onClose={() => {
             setOpenImport(null)

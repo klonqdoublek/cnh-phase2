@@ -45,11 +45,11 @@ const IMPORT: Screen = {
     s('#/list/import/uploading', 'Loading', 'Uploading'),
     s('#/list/import/no-file', 'Error', 'Import pressed with no file'),
     s('#/list/import/too-large', 'Error', 'File over 10 MB'),
-    s('#/list/import/failure', 'Error', 'Import failure'),
+    s('#/list/import/failure', 'Dialog', 'Unable to import templates'),
     s('#/list/import/duplicate', 'Dialog', 'Replace imported templates?'),
     s('#/list/import/processing', 'Toast', 'Submitted: Import in progress toast'),
     s('#/list/import/process-failed', 'Error', 'Import fails on the server (proposal): Error on View import status'),
-    s('#/list/import/success', 'Data', 'Import done, new templates highlighted on the list'),
+    s('#/list/import/success', 'Data', 'Import done, new templates on the list'),
   ],
 }
 
@@ -68,6 +68,7 @@ const IMPORT_TEMPLATE: Screen = {
     s('#/import-template/error', 'Error', 'Unable to get information', true),
     s('#/import-template/view/IMP-0008', 'Error', 'Drawer: Error', true),
     s('#/import-template/view/IMP-0009/download', 'Dialog', 'Download the import report?', true),
+    s('#/import-template/view/IMP-0009/download/fail', 'Dialog', 'Unable to download', true),
     s('#/import-template/import', 'Dialog', 'Import (PROPOSAL)', true),
   ],
 }
@@ -174,7 +175,15 @@ const CREATE_BROADCAST: Screen = {
     s('#/broadcast/create/no-channel', 'Error', 'Step 1 filled, Submit pressed'),
     s('#/broadcast/create/channel-typing', 'Error', 'A channel on and typed in'),
     s('#/broadcast/create/channel-errors', 'Error', 'Channel typed in, Submit pressed'),
-    s('#/broadcast/create/draft-no-name', 'Error', 'Name needed for a draft'),
+    s('#/broadcast/create/draft-errors', 'Error', 'Save draft, every section marked'),
+    s('#/broadcast/create/draft-file-blocked', 'Error', 'Unable to save the draft, file cannot be used'),
+    s('#/broadcast/create/over-max', 'Error', 'Every text field over its maximum'),
+    s('#/broadcast/create/unknown-field', 'Error', 'Dynamic field not in the file'),
+    s('#/broadcast/create/invalid-sender-email', 'Error', 'Sender email address not an email'),
+    s('#/broadcast/create/no-column', 'Error', 'No ID column selected'),
+    s('#/broadcast/create/schedule-empty', 'Error', 'Schedule with no start'),
+    s('#/broadcast/create/schedule-past', 'Error', 'Start in the past'),
+    s('#/broadcast/create/dnd-errors', 'Error', 'Quiet period: no day, same start and end'),
     s('#/broadcast/create/file-blocked', 'Error', 'Unable to submit, file cannot be used'),
     s('#/broadcast/create/check-fail', 'Error', 'Unable to submit, file check failed', true),
     s('#/broadcast/create/fail', 'Error', 'Submit fails on the next press'),
@@ -187,7 +196,7 @@ const CREATE_BROADCAST: Screen = {
 export function screenOf(hash: string): Screen | null {
   if (hash === '' || hash === '#/' || /^#\/list(\/(loading|error|empty|import-menu))?$/.test(hash)) return NOTIFICATION_LIST
   if (/^#\/list\/import(\/[a-z-]+)?$/.test(hash)) return IMPORT
-  if (/^#\/import-template(\/(loading|error|empty|import|view\/[A-Z]+-[A-Z]?\d+(\/download)?))?$/.test(hash)) return IMPORT_TEMPLATE
+  if (/^#\/import-template(\/(loading|error|empty|import|view\/[A-Z]+-[A-Z]?\d+(\/download(\/fail)?)?))?$/.test(hash)) return IMPORT_TEMPLATE
   if (/^#\/create(\/[a-z]+)?$/.test(hash)) return CREATE_NOTIFICATION
   const edit = hash.match(/^#\/edit\/([^/]+)/)
   if (edit) return editNotification(edit[1])
