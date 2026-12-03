@@ -35,7 +35,7 @@ import {
 } from '@/data/broadcast'
 import { type Channel } from '@/data/templates'
 import { cn } from '@/lib/cn'
-import { Choice, DESCRIPTION_BOX, HALF, LABEL, MessageEditor, ModeOption, NOTE, Select, Text } from './fields'
+import { Choice, DESCRIPTION_BOX, HALF, MessageEditor, ModeOption, NOTE, Select, Text } from './fields'
 import { editBox, type Tint } from './highlight'
 import { MessagePreview } from './preview'
 import { ScrollBox } from './scroll-box'
@@ -194,7 +194,9 @@ function Preview({ f }: F) {
   const a = f.audience!
   return (
     <div className="flex min-w-0 flex-col gap-[var(--space-2)]">
-      <span className={LABEL}>{BROADCAST_COPY.previewTitle}</span>
+      {/* A field label like the others in the card (Label XL, tertiary): writer Natdanai,
+          Figma comment 2029331400 (1 Dec 2026) asked why it alone was black. */}
+      <span className="type-label-xl text-[var(--color-text-tertiary-default)]">{BROADCAST_COPY.previewTitle}</span>
       <MiniTable
         columns={a.headers}
         widths={a.headers.map((_, i) => (i === a.headers.length - 1 ? 'minmax(max-content,1fr)' : 'max-content')).join(' ')}
