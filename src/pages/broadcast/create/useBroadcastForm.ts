@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BROADCAST_COPY,
+  isEmail,
   DEFAULT_DND,
   EMPTY_CONTENT,
   dndRule,
@@ -43,7 +44,9 @@ export const CHANNEL_FIELDS: Record<Channel, (keyof BroadcastContent)[]> = {
   SMS: ['smsMessage'],
 }
 /** Optional, as on the Template form: only their maximum is checked. */
-const OPTIONAL: (keyof BroadcastContent)[] = ['pushDeeplink', 'emailSenderAddress']
+/* Sender email address is required since 27 Nov 2026 (BA Natsinee; optional
+   from 30 Oct, as the Template form). */
+const OPTIONAL: (keyof BroadcastContent)[] = ['pushDeeplink']
 /** Each message box's maximum — the Template form's TH fields, which draft 2.2
  *  (Figma 85:19401, 15 Oct 2026) copies into the channel cards. */
 export const CONTENT_MAX: Record<keyof BroadcastContent, number> = {
@@ -57,15 +60,22 @@ export const CONTENT_MAX: Record<keyof BroadcastContent, number> = {
   emailSenderAddress: 255,
 }
 
-/** A message field over its maximum, shown while it is typed. Typing goes on;
- *  the error shows at once and Submit stays blocked. Length is the only rule
+/** A field over its maximum. Shown live while typing (V.4.3) and checked
+ *  again on Submit, which stays blocked until it is fixed; typing past the
+ *  maximum is allowed and the counter keeps counting (requester, 30 Nov 2026:
+ *  real-time plus Submit on every field, Broadcast name and Description too;
+ *  27 Nov it was Submit only). Length is the only rule
  *  (BA sync, 9 Nov 2026: every input field checks its max characters only; the
  *  V.4.3 allowed list and forbidden runs are gone, to let users type any
  *  character). */
 export function textProblem(key: keyof BroadcastContent, value: string) {
   return value.length > CONTENT_MAX[key] ? BROADCAST_COPY.msgMax(CONTENT_MAX[key]) : undefined
 }
+const overMax = (value: string, max: number) => (value.length > max ? BROADCAST_COPY.msgMax(max) : undefined)
 const LIVE = (message: string) => /^Maximum \d+ characters allowed\.$/.test(message)
+/** Live error first, else the last Submit's that is not a length error (a
+ *  length error follows the text as it changes). */
+const shown = (live: string | undefined, kept: string | undefined) => live ?? (kept && !LIVE(kept) ? kept : undefined)
 
 export type FormErrors = Partial<
   Record<
@@ -173,6 +183,11 @@ export function useBroadcastForm({
   const [creating, setCreating] = useState(seed.open === 'submitting')
   const [failed, setFailed] = useState(seed.open === 'fail')
   const [failPending, setFailPending] = useState(!!failNext)
+  /** Which button started the checks: Save draft runs Submit's (BA Natsinee,
+   *  30 Nov 2026), then saves a Draft instead of queueing it. */
+  const [action, setAction] = useState<'submit' | 'draft'>(seed.action ?? 'submit')
+  /* The timers read the button through a ref: their closures predate setAction. */
+  const actionRef = useRef(action)
   /** The system's answer when the quiet periods leave no time to send. */
   const [dndFail, setDndFail] = useState<'submit' | 'draft' | null>(
     seed.open === 'dnd-submit' ? 'submit' : seed.open === 'dnd-draft' ? 'draft' : null,
@@ -215,16 +230,11 @@ export function useBroadcastForm({
     })
   const setC = (key: keyof BroadcastContent) => (v: string) => setContent((c) => ({ ...c, [key]: v }))
 
-  /** Two or more files dropped at once: none is taken and the zone holds
-   *  "1 File Only" until one file is dropped or chosen (BA MoM, 29 Oct 2026, as
-   *  Import; was: the first file was taken and the rest dropped silently). */
-  const [tooMany, setTooMany] = useState(false)
-
+  /** One file from the chooser (no drag and drop since 27 Nov 2026, BA
+   *  Natsinee; 29 Oct–27 Nov a drop of two or more read "1 File Only"). */
   const pick = (list: FileList | null | undefined) => {
-    if (list && list.length > 1) return setTooMany(true)
     const f = list?.[0]
     if (!f) return
-    setTooMany(false)
     setFile(f)
     setRead(null)
     setFileText('')
@@ -291,6 +301,7 @@ export function useBroadcastForm({
           if (!OPTIONAL.includes(k)) e[k] = BROADCAST_COPY.required
         }
         else if (textProblem(k, content[k])) e[k] = textProblem(k, content[k])
+        else if (k === 'emailSenderAddress' && !isEmail(content[k])) e[k] = BROADCAST_COPY.invalidEmail
         else if (audience && isMessageBox(k)) {
           /* A field the file has no column for — left behind when the file or
              its ID column changed — would send as typed (requester, 1 Nov 2026). */
@@ -327,9 +338,9 @@ export function useBroadcastForm({
       setReadingFile(false)
       const result = checkAudience(audience, column, kind)
       if (!result.ok) return setBlocked(result.message)
-      /* The system validates the quiet periods with the rest and answers Unable
-         to submit (BA Natsinee, 12 Nov 2026). */
-      if (neverSends) return setDndFail('submit')
+      /* The system validates the quiet periods with the rest (BA Natsinee,
+         12 Nov 2026), for Submit and Save draft alike (30 Nov 2026). */
+      if (neverSends) return setDndFail(actionRef.current)
       setCheck(result.check)
       create(result.check)
     }, CHECK_MS)
@@ -348,13 +359,19 @@ export function useBroadcastForm({
     readFile()
   }
 
-  const submit = (root: HTMLElement | null) => {
+  /** Submit and Save draft run the same checks, in the same order (BA
+   *  Natsinee, 30 Nov 2026: "Validate all Require field as submit button";
+   *  a draft missing them left the list's columns blank). */
+  const run = (next: 'submit' | 'draft', root: HTMLElement | null) => {
     if (checking || readingFile) return
+    setAction(next)
+    actionRef.current = next
     const e = validate()
     setErrors(e)
     if (Object.keys(e).length) return scrollToError(root)
     readFile()
   }
+  const submit = (root: HTMLElement | null) => run('submit', root)
 
   const record = (status: BroadcastOwnStatus, checked = check): Omit<Broadcast, 'id'> => ({
     name: name.trim(),
@@ -394,20 +411,14 @@ export function useBroadcastForm({
       /* Submit is accepted into the queue (Queued); the job then reads the file,
          validates it and sends (Processing), and Published ends it (BA Broadcast Job
          Lifecycle, 29 Oct 2026; built 2 Nov 2026). Before, sending now went straight to Processing. */
+      if (actionRef.current === 'draft') return onCreate(record('Draft', checked), 'draft')
       onCreate(record('Queued', checked), 'submit')
     }, CREATE_MS)
   }
 
-  const saveDraft = (root: HTMLElement | null) => {
-    if (!name.trim()) {
-      setErrors({ name: BROADCAST_COPY.draftNeedsName })
-      return scrollToError(root)
-    }
-    /* Save draft is validated too, and answered the same way (BA Natsinee, 12 Nov 2026). */
-    if (neverSends) return setDndFail('draft')
-    if (changedNext) return setNotEditable(true)
-    onCreate(record('Draft'), 'draft')
-  }
+  /** Save draft = Submit without sending: every check, then the save. Until
+   *  30 Nov 2026 it needed the name only. */
+  const saveDraft = (root: HTMLElement | null) => run('draft', root)
 
   const closeDndFail = () => setDndFail(null)
   /** Edit on that dialog: back to the Do Not Disturb card. */
@@ -425,18 +436,19 @@ export function useBroadcastForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  /** The error a message field shows: what its value breaks right now (live),
-   *  else the last Submit's (required, unknown field), which stays until the
-   *  next Submit. An off card shows none: what was typed is kept, unchecked. */
-  const fieldError = (key: keyof BroadcastContent, on: boolean) => {
-    if (!on) return undefined
-    const live = textProblem(key, content[key])
-    const kept = errors[key]
-    return live ?? (kept && !LIVE(kept) ? kept : undefined)
-  }
+  /** The error a message field shows: over its maximum right now (live), else
+   *  the last Submit's (required, unknown field), which stays until the next
+   *  Submit. An off card shows none: what was typed is kept, unchecked. */
+  const fieldError = (key: keyof BroadcastContent, on: boolean) =>
+    on ? shown(textProblem(key, content[key]), errors[key]) : undefined
+  /** Broadcast name and Description the same way (requester, 30 Nov 2026). */
+  const nameError = shown(overMax(name, 100), errors.name)
+  const descriptionError = shown(overMax(description, 250), errors.description)
 
   return {
     fieldError,
+    nameError,
+    descriptionError,
     editing: !!initial,
     /** Edit of a Draft whose last update did not finish: every field is
      *  disabled until Retry save succeeds (requester, 16 Nov 2026). */
@@ -456,7 +468,6 @@ export function useBroadcastForm({
     check,
     checking,
     pick,
-    tooMany,
     clearFile,
     recipientType,
     setRecipientType,
@@ -495,6 +506,7 @@ export function useBroadcastForm({
     closeDndFail,
     editDnd,
     blocked,
+    action,
     closeBlocked,
     retryBlocked,
     checkFailed,

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Alert } from '@/bbl/alert'
 import { Button } from '@/bbl/button'
@@ -11,7 +11,7 @@ import { BROADCAST_COPY, type Broadcast } from '@/data/broadcast'
 import { ListToast } from './list/ListToast'
 import type { FormPreset } from '@/data/broadcast-presets'
 import { Dialogs } from './create/Dialogs'
-import { AudienceFile, BasicInfo, ChannelAlert, Delivery, DndCard, MessageContent, Section, noFieldsNote, type FocusRef } from './create/sections'
+import { AudienceFile, BasicInfo, ChannelAlert, Delivery, DndCard, MessageContent, Section, type FocusRef } from './create/sections'
 import { useBroadcastForm } from './create/useBroadcastForm'
 import { PAGE_COLUMN } from './create/fields'
 import { cn } from '@/lib/cn'
@@ -34,6 +34,9 @@ export type BroadcastWizardProps = {
   onNotEditable?: () => void
   /** `…/loading`: the page while the form (or the draft) loads. */
   loading?: boolean
+  /** `…/load-fail`: the dropdown data could not be got ("Able to get data?"
+   *  No): the empty page under the Unable to load information dialog. */
+  loadFailed?: boolean
   preset?: FormPreset
   onBack: () => void
   onCreate: (broadcast: Omit<Broadcast, 'id'>, kind: SaveKind) => void
@@ -73,6 +76,9 @@ export function BroadcastWizard(props: BroadcastWizardProps) {
   return <Wizard key={columns} {...props} />
 }
 
+/** How long Try again shows the loading page before the form (prototype). */
+const RELOAD_MS = 900
+
 function Wizard({
   onBack,
   onCreate,
@@ -81,7 +87,8 @@ function Wizard({
   changedHeld,
   notEditable,
   onNotEditable,
-  loading: loadingProp,
+  loading: loadingRoute,
+  loadFailed,
   preset,
   initial,
   onRetry,
@@ -90,9 +97,26 @@ function Wizard({
   holdToast,
   onToastClose,
 }: BroadcastWizardProps) {
+  /* The page load: `ready`, `loading` (spinner) or `failed` (empty page and
+     the dialog). Try again runs the load again; this time it succeeds. */
+  const [load, setLoad] = useState<'ready' | 'loading' | 'failed'>(
+    loadFailed ? 'failed' : loadingRoute ? 'loading' : 'ready',
+  )
+  const [retrying, setRetrying] = useState(false)
+  useEffect(() => {
+    if (!retrying) return
+    const t = window.setTimeout(() => {
+      setRetrying(false)
+      setLoad('ready')
+    }, RELOAD_MS)
+    return () => window.clearTimeout(t)
+  }, [retrying])
+
   const columns = useColumns()
   const f = useBroadcastForm({ onCreate, failNext, changedNext, changedHeld, preset, initial, adaptSeed: seedWithColumns(columns) })
-  const loading = loadingProp || notEditable
+  /* The page shows its loading body while it loads, after a failed load
+     (under the dialog), and for an Edit that is no longer a Draft (#150). */
+  const loading = load !== 'ready' || notEditable
   const body = useRef<HTMLDivElement>(null)
   const focus: FocusRef = useRef(null)
   /* Retry save could not finish the update: the page stays locked. */
@@ -140,9 +164,10 @@ function Wizard({
         }
       >
         {loading ? (
-          /* Create notification's loading body (#/create/loading). */
+          /* Create notification's loading body (#/create/loading); empty under
+             the load-fail dialog. */
           <div className="flex min-h-[60vh] items-center justify-center">
-            <SpinnerLoader size="l" appearance="brand" />
+            {(load === 'loading' || notEditable) && <SpinnerLoader size="l" appearance="brand" />}
           </div>
         ) : (
           <>
@@ -152,7 +177,7 @@ function Wizard({
             <Section title="Step 2: Validate Audience file">
               <AudienceFile f={f} />
             </Section>
-            <Section title="Step 3: Create broadcast message" note={noFieldsNote(f)} alert={<ChannelAlert f={f} />}>
+            <Section title="Step 3: Create broadcast message" alert={<ChannelAlert f={f} />}>
               <MessageContent f={f} focus={focus} />
             </Section>
             <Section title="Step 4: Delivery Date">
@@ -204,6 +229,26 @@ function Wizard({
         hold={!!holdToast}
         onClose={() => onToastClose?.()}
       />
+      {load === 'failed' && (
+        <ConfirmDialog
+          anatomy="sectioned"
+          contentType="label-xl"
+          layer="fixed"
+          width={600}
+          title={BROADCAST_COPY.formLoadFailTitle}
+          cancelLabel="Back"
+          confirmLabel="Try again"
+          onCancel={onBack}
+          onDismiss={onBack}
+          onConfirm={() => {
+            setLoad('loading')
+            setRetrying(true)
+          }}
+          className="z-50"
+        >
+          {BROADCAST_COPY.formLoadFailBody}
+        </ConfirmDialog>
+      )}
     </div>
   )
 }
