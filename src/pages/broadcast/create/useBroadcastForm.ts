@@ -114,12 +114,19 @@ const fromDraft = (b: Broadcast): FormSeed => ({
 export function useBroadcastForm({
   onCreate,
   failNext,
+  changedNext,
+  changedHeld,
   preset,
   initial,
   adaptSeed = (s) => s,
 }: {
   onCreate: (broadcast: Omit<Broadcast, 'id'>, kind: SaveKind) => void
   failNext?: boolean
+  /** Edit (`…/changed`): someone else submits this Draft while the page is open, so
+   *  the next Save draft or Submit finds it no longer a Draft (dev, 3 Dec 2026). */
+  changedNext?: boolean
+  /** That dialog already open (`…/changed-dialog`). */
+  changedHeld?: boolean
   preset?: FormPreset
   initial?: Broadcast
   /** Prototype only: lets the Prototype control swap the seeded file. */
@@ -170,6 +177,8 @@ export function useBroadcastForm({
   const [dndFail, setDndFail] = useState<'submit' | 'draft' | null>(
     seed.open === 'dnd-submit' ? 'submit' : seed.open === 'dnd-draft' ? 'draft' : null,
   )
+  /** Unable to edit: the server finds the broadcast is no longer a Draft. */
+  const [notEditable, setNotEditable] = useState(!!changedHeld)
 
   const audience = read && read.ok ? read.audience : null
   const kind = idKind(recipientType)
@@ -376,6 +385,7 @@ export function useBroadcastForm({
     setCreating(true)
     window.setTimeout(() => {
       setCreating(false)
+      if (changedNext) return setNotEditable(true)
       if (failPending) {
         setFailPending(false)
         setFailed(true)
@@ -395,6 +405,7 @@ export function useBroadcastForm({
     }
     /* Save draft is validated too, and answered the same way (BA Natsinee, 12 Nov 2026). */
     if (neverSends) return setDndFail('draft')
+    if (changedNext) return setNotEditable(true)
     onCreate(record('Draft'), 'draft')
   }
 
@@ -486,6 +497,7 @@ export function useBroadcastForm({
     checkFailed,
     setCheckFailed,
     creating,
+    notEditable,
     failed,
     setFailed,
     submit,
