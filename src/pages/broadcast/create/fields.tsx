@@ -16,6 +16,26 @@ export const NOTE = 'type-body-s text-[var(--color-text-secondary-default)]'
 /** Label L Emphasized, Text/Primary — the original's `cnh-bc__label`. */
 export const LABEL = 'type-label-l-emphasized text-[var(--color-text-primary-default)]'
 
+/** Half a card: 3 of the card's 6 columns, gutter 24 (DS team's layout, Figma
+ *  1693:350940, 25 Nov 2026). 3 columns + 2 gutters of a 6-column, 5-gutter
+ *  grid is (width − 1 gutter) / 2, so no column width is written down. The
+ *  card's own 6-column grid has no token (gap). On Device S (under 768, the
+ *  webds Responsive collection) the field takes the whole card. */
+export const HALF = 'w-full min-[768px]:w-[calc((100%-var(--space-6))/2)]'
+
+/** Description's Text Area box: 90 as the DS team's frame draws it (Figma
+ *  1693:350959), not the set's 156. 90 is measured; webds has no token for it
+ *  (gap). Long text scrolls inside the box. */
+export const DESCRIPTION_BOX = '[&_.webds-text-area]:h-[90px]'
+
+/** The page column, for both the body and the footer, centred. The grid per
+ *  width lives in `src/index.css` (`.broadcast-page-grid`):
+ *  - over 1440: 6 of 8 columns, margin 32, gutter 24 (DS team's 1920 frame,
+ *    Figma 1693:350940; confirmed with the DS team 3 Dec 2026). 1386 at 1920.
+ *  - Device L 1024–1440: 10 of 12 columns on the `--grid-*` tokens.
+ *  - Device M and S: every column on the `--grid-*` tokens. */
+export const PAGE_COLUMN = 'broadcast-page-grid'
+
 /** One text or text-area field. `data-field` lets the field chips find the
  *  message box the cursor was last in; `data-error` is what Submit scrolls to.
  *  `boxHeight` is the Template form's taller one-line box (Push message).
