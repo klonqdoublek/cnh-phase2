@@ -10,6 +10,8 @@ import type { FormPreset } from '@/data/broadcast-presets'
 import { Dialogs } from './create/Dialogs'
 import { AudienceFile, BasicInfo, ChannelAlert, Delivery, DndCard, MessageContent, Section, noFieldsNote, type FocusRef } from './create/sections'
 import { useBroadcastForm } from './create/useBroadcastForm'
+import { PAGE_COLUMN } from './create/fields'
+import { cn } from '@/lib/cn'
 import { seedWithColumns, useColumns } from '@/prototype/audience-fields'
 
 export type SaveKind = 'draft' | 'submit'
@@ -18,6 +20,15 @@ export type BroadcastWizardProps = {
   /** Edit: the Draft reopened, saved back under its own id. */
   initial?: Broadcast
   failNext?: boolean
+  /** Edit (`…/changed`): the next Save draft or Submit finds the broadcast submitted by someone else. */
+  changedNext?: boolean
+  /** `…/changed-dialog`: that Unable to edit held open over the filled form (task flow screen). */
+  changedHeld?: boolean
+  /** Edit opened for a broadcast that is no longer a Draft (by link): the loading
+   *  body under the Unable to edit dialog, no data shown (dev, 3 Dec 2026). */
+  notEditable?: boolean
+  /** Unable to edit's one button: back to the list, that broadcast's drawer open (dev). */
+  onNotEditable?: () => void
   /** `…/loading`: the page while the form (or the draft) loads. */
   loading?: boolean
   /** `…/load-fail`: the dropdown data could not be got ("Able to get data?"
@@ -31,7 +42,10 @@ export type BroadcastWizardProps = {
 /**
  * Create / Edit broadcast — one page, four steps, the actions pinned below.
  * The frame is webds `console-page` (CNH's own: 82 header with a back mark,
- * a 1280 column scrolling in px 80 / py 32, a 76 footer); each step is its
+ * a column on the layout grid — 6 of 8 columns over 1440 (1386 at 1920, was
+ * 1280 until the DS team's layout, 25 Nov 2026), the webds `--grid-*` tokens
+ * below that (3 Dec 2026), see `PAGE_COLUMN` — scrolling at py 32, a 76
+ * footer on the same column); each step is its
  * `FormStep`. Layout and step copy are draft 2.2 webds-matched (Figma
  * 85:19401, 15 Oct 2026): the channels moved from checkboxes onto their own
  * cards' switches, and the message content sits under the audience step.
@@ -40,6 +54,9 @@ export type BroadcastWizardProps = {
  * audience step into its own Step 3, the channel cards standing on the page
  * as CNH Phase 1's Step 2 (requester, 5 Nov 2026); Delivery Date is Step 4.
  */
+/** 177 wide; on Device S (under 768) the two share the footer's width. */
+const FOOTER_BUTTON = 'w-[177px] max-[767px]:w-auto max-[767px]:min-w-0 max-[767px]:flex-1'
+
 export function BroadcastWizard(props: BroadcastWizardProps) {
   /* The Prototype control's file size reseeds the form, so it remounts. */
   const columns = useColumns()
@@ -49,7 +66,7 @@ export function BroadcastWizard(props: BroadcastWizardProps) {
 /** How long Try again shows the loading page before the form (prototype). */
 const RELOAD_MS = 900
 
-function Wizard({ onBack, onCreate, failNext, loading: loadingRoute, loadFailed, preset, initial }: BroadcastWizardProps) {
+function Wizard({ onBack, onCreate, failNext, changedNext, changedHeld, notEditable, onNotEditable, loading: loadingRoute, loadFailed, preset, initial }: BroadcastWizardProps) {
   /* The page load: `ready`, `loading` (spinner) or `failed` (empty page and
      the dialog). Try again runs the load again; this time it succeeds. */
   const [load, setLoad] = useState<'ready' | 'loading' | 'failed'>(
@@ -64,17 +81,20 @@ function Wizard({ onBack, onCreate, failNext, loading: loadingRoute, loadFailed,
     }, RELOAD_MS)
     return () => window.clearTimeout(t)
   }, [retrying])
-  const loading = load !== 'ready'
 
   const columns = useColumns()
-  const f = useBroadcastForm({ onCreate, failNext, preset, initial, adaptSeed: seedWithColumns(columns) })
+  const f = useBroadcastForm({ onCreate, failNext, changedNext, changedHeld, preset, initial, adaptSeed: seedWithColumns(columns) })
+  /* The page shows its loading body while it loads, after a failed load
+     (under the dialog), and for an Edit that is no longer a Draft (#150). */
+  const loading = load !== 'ready' || notEditable
   const body = useRef<HTMLDivElement>(null)
   const focus: FocusRef = useRef(null)
 
   return (
     <div className="relative h-full bg-[var(--color-surface-secondary-default)]">
       <ConsolePage
-        className="h-full"
+        className={cn('h-full', PAGE_COLUMN)}
+        columnWidth="fill"
         bodyRef={body}
         back={
           <button
@@ -89,10 +109,10 @@ function Wizard({ onBack, onCreate, failNext, loading: loadingRoute, loadFailed,
         title={f.editing ? BROADCAST_COPY.edit : BROADCAST_COPY.create}
         actions={
           <>
-            <OutlineButton className="w-[177px]" disabled={loading || (f.editing && !f.changed)} onClick={() => f.saveDraft(body.current)}>
+            <OutlineButton className={FOOTER_BUTTON} disabled={loading || (f.editing && !f.changed)} onClick={() => f.saveDraft(body.current)}>
               Save draft
             </OutlineButton>
-            <Button className="w-[177px]" disabled={loading} onClick={() => f.submit(body.current)}>
+            <Button className={FOOTER_BUTTON} disabled={loading} onClick={() => f.submit(body.current)}>
               Submit
             </Button>
           </>
@@ -102,7 +122,7 @@ function Wizard({ onBack, onCreate, failNext, loading: loadingRoute, loadFailed,
           /* Create notification's loading body (#/create/loading); empty under
              the load-fail dialog. */
           <div className="flex min-h-[60vh] items-center justify-center">
-            {load === 'loading' && <SpinnerLoader size="l" appearance="brand" />}
+            {(load === 'loading' || notEditable) && <SpinnerLoader size="l" appearance="brand" />}
           </div>
         ) : (
           <>
@@ -124,7 +144,7 @@ function Wizard({ onBack, onCreate, failNext, loading: loadingRoute, loadFailed,
           </>
         )}
       </ConsolePage>
-      <Dialogs f={f} onBack={onBack} />
+      <Dialogs f={f} onBack={onBack} notEditable={notEditable} onNotEditable={onNotEditable ?? onBack} />
       {load === 'failed' && (
         <ConfirmDialog
           anatomy="sectioned"
