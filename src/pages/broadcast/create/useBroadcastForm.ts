@@ -5,7 +5,6 @@ import {
   EMPTY_CONTENT,
   dndRule,
   checkAudience,
-  columnHolds,
   fieldsOf,
   isMessageBox,
   unknownTokens,
@@ -115,12 +114,19 @@ const fromDraft = (b: Broadcast): FormSeed => ({
 export function useBroadcastForm({
   onCreate,
   failNext,
+  changedNext,
+  changedHeld,
   preset,
   initial,
   adaptSeed = (s) => s,
 }: {
   onCreate: (broadcast: Omit<Broadcast, 'id'>, kind: SaveKind) => void
   failNext?: boolean
+  /** Edit (`…/changed`): someone else submits this Draft while the page is open, so
+   *  the next Save draft or Submit finds it no longer a Draft (dev, 3 Dec 2026). */
+  changedNext?: boolean
+  /** That dialog already open (`…/changed-dialog`). */
+  changedHeld?: boolean
   preset?: FormPreset
   initial?: Broadcast
   /** Prototype only: lets the Prototype control swap the seeded file. */
@@ -164,16 +170,21 @@ export function useBroadcastForm({
   // New broadcasts start with Do Not Disturb off; its default period waits, disabled, under the switch (requester, 22 Oct 2026).
   const [dnd, setDnd] = useState<Dnd>(seed.dnd ?? { ...DEFAULT_DND, enabled: false })
   const [leaveOpen, setLeaveOpen] = useState(seed.open === 'leave')
-  const [confirmOpen, setConfirmOpen] = useState(seed.open === 'confirm')
   const [creating, setCreating] = useState(seed.open === 'submitting')
   const [failed, setFailed] = useState(seed.open === 'fail')
   const [failPending, setFailPending] = useState(!!failNext)
+  /** The system's answer when the quiet periods leave no time to send. */
+  const [dndFail, setDndFail] = useState<'submit' | 'draft' | null>(
+    seed.open === 'dnd-submit' ? 'submit' : seed.open === 'dnd-draft' ? 'draft' : null,
+  )
+  /** Unable to edit: the server finds the broadcast is no longer a Draft. */
+  const [notEditable, setNotEditable] = useState(!!changedHeld)
 
   const audience = read && read.ok ? read.audience : null
   const kind = idKind(recipientType)
   /** The full read on Submit; a preset that opens on its result runs it on arrival. */
   const [arrival] = useState(() =>
-    (seed.open === 'confirm' || seed.open === 'blocked') && audience && column
+    seed.open === 'blocked' && audience && column
       ? checkAudience(audience, column, kind)
       : null,
   )
@@ -245,12 +256,9 @@ export function useBroadcastForm({
   const start = mode === 'now' ? new Date() : combine(startDate, startTime)
   const first = start ? firstSend(start, dnd) : null
   const waits = !!(start && first && first.getTime() !== start.getTime())
-  /** Do Not Disturb leaves no time to send: a warning only, Submit still goes ahead. */
+  /** Do Not Disturb leaves no time to send. No warning on the form and Submit
+   *  stays enabled; the system answers on Submit or Save draft (BA Natsinee, 12 Nov 2026). */
   const neverSends = useMemo(() => dndNeverSends(dnd), [dnd])
-  /* Fixed: the blocking error goes with the Alert. */
-  useEffect(() => {
-    if (!neverSends) clear('dnd')
-  }, [neverSends])
 
   const setDndEnabled = (enabled: boolean) => {
     setDnd((d) => ({ ...d, enabled }))
@@ -294,9 +302,6 @@ export function useBroadcastForm({
       if (!startTime) e.startTime = BROADCAST_COPY.required
       if (start && start <= new Date()) e.startDate = BROADCAST_COPY.startPast
     }
-    /* Quiet periods that leave no time to send block the submit (BA MoM, 29 Oct
-       2026; 28–29 Oct a warning only, Submit went ahead). */
-    if (neverSends) e.dnd = BROADCAST_COPY.dndNeverSends
     if (dnd.enabled)
       for (const rule of dnd.rules) {
         if (!rule.days.length) e[`dndDays:${rule.id}`] = BROADCAST_COPY.dndNoDay
@@ -311,24 +316,22 @@ export function useBroadcastForm({
     )
 
   /** Read the whole file: a file that cannot be used blocks the broadcast,
-   *  otherwise its result goes into the confirm dialog. */
+   *  otherwise it is submitted at once. No confirm dialog and no wrong-column
+   *  check (BA, 12 Nov 2026): the file's data cannot be validated before Submit,
+   *  so Submit submits and the job reads the file after it. */
   const readFile = () => {
     if (!audience) return
     setCheck(null)
     setReadingFile(true)
     window.setTimeout(() => {
       setReadingFile(false)
-      /* PROPOSAL, pending BA (Q15): an Email or SMS column that holds the other
-       * channel's contacts, such as SMS with the email column, is a wrong column, not a bad file. */
-      const holds = columnHolds(audience, column)
-      if (holds && (kind === 'mobile' || kind === 'email') && holds !== kind) {
-        setErrors((prev) => ({ ...prev, column: BROADCAST_COPY.wrongColumn(column, holds, kind) }))
-        return scrollToError(document.body)
-      }
       const result = checkAudience(audience, column, kind)
       if (!result.ok) return setBlocked(result.message)
+      /* The system validates the quiet periods with the rest and answers Unable
+         to submit (BA Natsinee, 12 Nov 2026). */
+      if (neverSends) return setDndFail('submit')
       setCheck(result.check)
-      setConfirmOpen(true)
+      create(result.check)
     }, CHECK_MS)
   }
 
@@ -339,6 +342,12 @@ export function useBroadcastForm({
     scrollToError(document.body)
   }
 
+  /** Try again on the blocked dialog: Submit's read runs again. */
+  const retryBlocked = () => {
+    setBlocked(null)
+    readFile()
+  }
+
   const submit = (root: HTMLElement | null) => {
     if (checking || readingFile) return
     const e = validate()
@@ -347,14 +356,14 @@ export function useBroadcastForm({
     readFile()
   }
 
-  const record = (status: BroadcastOwnStatus): Omit<Broadcast, 'id'> => ({
+  const record = (status: BroadcastOwnStatus, checked = check): Omit<Broadcast, 'id'> => ({
     name: name.trim(),
     description: description.trim(),
     serviceCode,
     channels: CHANNELS.filter((c) => channels.includes(c)),
     audienceFile: file?.name ?? '',
     audienceText: file ? fileText : undefined,
-    recipients: check?.valid ?? 0,
+    recipients: checked?.valid ?? 0,
     recipientType,
     recipientColumn: column,
     startMode: mode,
@@ -371,11 +380,12 @@ export function useBroadcastForm({
     ...(initial ? { updatedAt: iso(new Date()), updatedBy: 'Panisa R.' } : {}),
   })
 
-  const create = () => {
-    setConfirmOpen(false)
+  /** `checked` is the read Submit just made; Try again reuses the stored one. */
+  const create = (checked = check) => {
     setCreating(true)
     window.setTimeout(() => {
       setCreating(false)
+      if (changedNext) return setNotEditable(true)
       if (failPending) {
         setFailPending(false)
         setFailed(true)
@@ -384,7 +394,7 @@ export function useBroadcastForm({
       /* Submit is accepted into the queue (Queued); the job then reads the file,
          validates it and sends (Processing), and Published ends it (BA Broadcast Job
          Lifecycle, 29 Oct 2026; built 2 Nov 2026). Before, sending now went straight to Processing. */
-      onCreate(record('Queued'), 'submit')
+      onCreate(record('Queued', checked), 'submit')
     }, CREATE_MS)
   }
 
@@ -393,7 +403,19 @@ export function useBroadcastForm({
       setErrors({ name: BROADCAST_COPY.draftNeedsName })
       return scrollToError(root)
     }
+    /* Save draft is validated too, and answered the same way (BA Natsinee, 12 Nov 2026). */
+    if (neverSends) return setDndFail('draft')
+    if (changedNext) return setNotEditable(true)
     onCreate(record('Draft'), 'draft')
+  }
+
+  const closeDndFail = () => setDndFail(null)
+  /** Edit on that dialog: back to the Do Not Disturb card. */
+  const editDnd = () => {
+    setDndFail(null)
+    requestAnimationFrame(() =>
+      document.querySelector('[aria-label="Do Not Disturb"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+    )
   }
 
   useEffect(() => {
@@ -464,15 +486,18 @@ export function useBroadcastForm({
     changed,
     leaveOpen,
     setLeaveOpen,
-    confirmOpen,
-    setConfirmOpen,
     readingFile,
     readFile,
+    dndFail,
+    closeDndFail,
+    editDnd,
     blocked,
     closeBlocked,
+    retryBlocked,
     checkFailed,
     setCheckFailed,
     creating,
+    notEditable,
     failed,
     setFailed,
     submit,

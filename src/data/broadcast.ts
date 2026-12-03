@@ -40,10 +40,6 @@ export const BROADCAST_COPY = {
   xlsxNotInPrototype: 'This prototype can only read .csv. Save the sheet as .csv and upload it again',
   fileEmpty: 'The file has no recipients',
   checking: 'Checking file…',
-  /* Composed (docs/broadcast-gaps.md): the original build has no dialog for a
-     file that fails the full read on Submit. */
-  fileBlockedTitle: 'The audience file cannot be used',
-  invalidNote: 'Invalid recipients are skipped. Only valid recipients will receive the broadcast.',
   previewTitle: 'Preview (first 5 rows)',
   required: 'This field is required',
   /** Composed (requester, 1 Nov 2026): a `${…}` the audience file has no column
@@ -51,21 +47,26 @@ export const BROADCAST_COPY = {
   unknownField: (tokens: string[]) =>
     `${tokens.join(', ')} ${tokens.length === 1 ? 'is not a column' : 'are not columns'} in the audience file`,
   noColumn: 'Select the column that identifies each recipient',
-  /** PROPOSAL, composed (not in the original build), pending BA (Q15). */
-  wrongColumn: (column: string, holds: 'mobile' | 'email', wanted: 'mobile' | 'email') => {
-    const plural = { mobile: 'mobile numbers', email: 'email addresses' }
-    return `${column} contains ${plural[holds]}. Select the column that contains ${plural[wanted]}`
-  },
   noChannel: 'Please enable at least 1 notification channel',
   msgMax: (n: number) => `Maximum ${n} characters allowed.`,
   startPast: 'Start must be later than the current time',
   dndNoDay: 'Select at least 1 day',
   dndSame: 'The quiet period cannot start and end at the same time',
-  /** Composed (BA / Dev sync, 28 Oct 2026). A Caution while editing; on Submit an
-   *  error that blocks it (BA MoM, 29 Oct 2026; was a warning only). */
-  dndNeverSends: 'Do Not Disturb covers every day, all day. No message will be sent.',
-  submitTitle: 'Submit this broadcast?',
+  /** The dialog the system returns on Submit or Save draft when the quiet
+   *  periods leave no time to send (BA Natsinee, 12 Nov 2026). Copy and the one
+   *  Edit button from the final design, Step 4 Delivery Date masters 918:687246
+   *  / 1370:366449 (requester, 1 Dec 2026; was *Unable to submit the broadcast*
+   *  / *Unable to save the draft* over "Do Not Disturb covers every day, all
+   *  day. No message will be sent.", composed). */
+  dndCoversAllTitle: 'The selected quiet time covers all broadcast times',
+  dndCoversAllBody: 'Please edit the quiet time',
+  dndEdit: 'Edit',
   submitFailTitle: 'Unable to submit the broadcast',
+  /* Composed, PROPOSAL (dev challenge, 3 Dec 2026): Edit reached for a broadcast that is
+     no longer a Draft — opened by link, or submitted by someone else while this page was open. */
+  notEditableTitle: 'Unable to edit the broadcast',
+  notEditableBody: 'This broadcast has been submitted and can no longer be edited.',
+  notEditableBack: 'Back to Broadcast message',
   createdTitle: 'Broadcast submitted',
   createdBody: (name: string) => `${name} will be sent outside the quiet period`,
   draftTitle: 'Draft saved',
@@ -182,19 +183,6 @@ const DUPLICATE: Record<IdKind, string> = {
   cis: 'Duplicate CIS ID',
   mobile: 'Duplicate mobile number',
   email: 'Duplicate email address',
-}
-
-/** What a column holds: mobile numbers or email addresses when more than half of
- * its filled values are, so a few bad rows do not hide it; null otherwise (a CIS
- * ID has no fixed format yet). PROPOSAL, pending BA (Q15). */
-export function columnHolds(audience: Audience, column: string): 'mobile' | 'email' | null {
-  const index = audience.headers.indexOf(column)
-  const values = audience.rows.map((row) => (row[index] ?? '').trim()).filter(Boolean)
-  if (index < 0 || !values.length) return null
-  const most = (test: (v: string) => boolean) => values.filter(test).length > values.length / 2
-  if (most((v) => EMAIL.test(v.toLowerCase()))) return 'email'
-  if (most((v) => MOBILE.test(v.replace(/[\s-]/g, '')))) return 'mobile'
-  return null
 }
 
 export type RecipientRow = { line: number; id: string; errors: string[] }
@@ -372,6 +360,16 @@ export function firstSend(t: Date, dnd: Dnd): Date {
 
 export const fmtDateTime = (d: Date) =>
   `${String(d.getDate()).padStart(2, '0')} ${d.toLocaleString('en-US', { month: 'short' })} ${d.getFullYear()}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+
+/** Broadcast start as the list and the drawer show it. A Draft saved with
+ *  Send as soon as possible has no start yet, so it reads the option's label
+ *  with no date (writer Natdanai, 24 Nov 2026). From Queued on, the submit time
+ *  shows; the drawer adds "(as soon as possible)" (`asapNote`). */
+export const SEND_ASAP = 'Send as soon as possible'
+export const startLabel = (b: Pick<Broadcast, 'status' | 'startMode' | 'start'>, asapNote = false) =>
+  b.status === 'Draft' && b.startMode === 'now'
+    ? SEND_ASAP
+    : `${fmtDateTime(new Date(b.start))}${asapNote && b.startMode === 'now' ? ' (as soon as possible)' : ''}`
 
 export const fmtDays = (days: number[]) => {
   const ordered = DAYS.map((d) => d.day).filter((d) => days.includes(d))

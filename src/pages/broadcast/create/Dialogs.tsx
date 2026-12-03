@@ -1,16 +1,23 @@
 import { Button } from '@/bbl/button'
 import { SpinnerLoader } from '@/bbl/building-block-spinner-loader'
 import { ConfirmDialog } from '@/patterns/confirm-dialog'
-import { BROADCAST_COPY, RECIPIENT_TYPE_LABEL, fmtDateTime, fmtDnd } from '@/data/broadcast'
-import { CHANNELS } from '@/data/templates'
-import { NOTE } from './fields'
-import { MiniTable } from './sections'
+import { BROADCAST_COPY } from '@/data/broadcast'
 import type { BroadcastForm } from './useBroadcastForm'
 
 /* The form's dialogs — webds `confirm-dialog`, the `sectioned` shell the CNH
  * file draws (600 wide, Cancel as the outline on the left, the answer filled on
  * the right). */
-export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void }) {
+export function Dialogs({
+  f,
+  onBack,
+  notEditable,
+  onNotEditable,
+}: {
+  f: BroadcastForm
+  onBack: () => void
+  notEditable?: boolean
+  onNotEditable: () => void
+}) {
   return (
     <>
       {(f.creating || f.readingFile) && (
@@ -47,74 +54,46 @@ export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void })
         </ConfirmDialog>
       )}
 
-      {f.confirmOpen && (
-        <ConfirmDialog
-          anatomy="sectioned"
-          contentType="label-xl"
-          layer="fixed"
-          width={600}
-          title={BROADCAST_COPY.submitTitle}
-          cancelLabel="Cancel"
-          confirmLabel="Submit"
-          onCancel={() => f.setConfirmOpen(false)}
-          onConfirm={f.create}
-          onDismiss={() => f.setConfirmOpen(false)}
-          className="z-50"
-        >
-          <dl className="m-0 grid grid-cols-[140px_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-2)] type-body-m">
-            <dt className="text-[var(--color-text-secondary-default)]">Broadcast</dt>
-            <dd className="m-0 text-[var(--color-text-primary-default)]">{f.name}</dd>
-            <dt className="text-[var(--color-text-secondary-default)]">Service code</dt>
-            <dd className="m-0 text-[var(--color-text-primary-default)]">{f.serviceCode}</dd>
-            <dt className="text-[var(--color-text-secondary-default)]">Recipients</dt>
-            <dd className="m-0 text-[var(--color-text-primary-default)]">{f.file?.name}</dd>
-            <dt className="text-[var(--color-text-secondary-default)]">Recipient type</dt>
-            <dd className="m-0 text-[var(--color-text-primary-default)]">{RECIPIENT_TYPE_LABEL[f.recipientType]}</dd>
-            <dt className="text-[var(--color-text-secondary-default)]">Recipient column</dt>
-            <dd className="m-0 text-[var(--color-text-primary-default)]">{f.column}</dd>
-            <dt className="text-[var(--color-text-secondary-default)]">Channel</dt>
-            <dd className="m-0 text-[var(--color-text-primary-default)]">
-              {CHANNELS.filter((c) => f.channels.includes(c)).join(', ')}
-            </dd>
-            <dt className="text-[var(--color-text-secondary-default)]">Delivery</dt>
-            <dd className="m-0 text-[var(--color-text-primary-default)]">
-              {f.mode === 'now' ? 'As soon as possible' : f.start && fmtDateTime(f.start)}
-            </dd>
-            <dt className="text-[var(--color-text-secondary-default)]">Do Not Disturb</dt>
-            <dd className="m-0 whitespace-pre-line text-[var(--color-text-primary-default)]">{fmtDnd(f.dnd)}</dd>
-          </dl>
-          {!!f.check?.invalid && (
-            /* Moved here from Step 2 (BA, 19 Oct 2026): rows are checked only
-               once Submit reads the whole file. */
-            <div className="mt-[var(--space-4)] flex flex-col gap-[var(--space-2)]">
-              <p className={NOTE}>{BROADCAST_COPY.invalidNote}</p>
-              <MiniTable
-                columns={['Row', f.column, 'Problem']}
-                widths="80px 200px 1fr"
-                rows={f.check.rows
-                  .filter((r) => r.errors.length)
-                  .map((r) => [String(r.line), r.id || '–', r.errors.join(', ')])}
-                negativeLast
-                maxHeight
-              />
-            </div>
-          )}
-        </ConfirmDialog>
-      )}
-
       {f.blocked && (
         <ConfirmDialog
           anatomy="sectioned"
           contentType="label-xl"
           layer="fixed"
           width={600}
-          title={BROADCAST_COPY.fileBlockedTitle}
-          /* One filled answer, as the file's own Ok dialog draws it (1:201082). */
-          actions={<Button onClick={f.closeBlocked}>Close</Button>}
+          /* The job's own failure after Submit, the reason from dev: the system-fail
+             dialog with Close / Try again (BA Natsinee and requester, 12 Nov 2026;
+             was "The audience file cannot be used" with Close only). */
+          title={BROADCAST_COPY.submitFailTitle}
+          cancelLabel="Close"
+          confirmLabel="Try again"
+          onCancel={f.closeBlocked}
+          onConfirm={f.retryBlocked}
           onDismiss={f.closeBlocked}
           className="z-50"
         >
           {f.blocked}
+        </ConfirmDialog>
+      )}
+
+      {f.dndFail && (
+        <ConfirmDialog
+          anatomy="sectioned"
+          contentType="label-xl"
+          layer="fixed"
+          width={600}
+          /* Quiet periods that leave no time to send: the system's answer on
+             Submit or Save draft, one dialog for both (BA Natsinee, 12 Nov 2026;
+             was an Alert on the Do Not Disturb card that blocked Submit). One
+             Edit button, no Try again: not a system failure, so trying again
+             cannot pass until the quiet time is edited (requester, 1 Dec 2026,
+             final design 918:687246 / 1370:366449). Edit closes it and brings
+             the Do Not Disturb card into view; Esc or outside just closes. */
+          title={BROADCAST_COPY.dndCoversAllTitle}
+          actions={<Button onClick={f.editDnd}>{BROADCAST_COPY.dndEdit}</Button>}
+          onDismiss={f.closeDndFail}
+          className="z-50"
+        >
+          {BROADCAST_COPY.dndCoversAllBody}
         </ConfirmDialog>
       )}
 
@@ -136,6 +115,24 @@ export function Dialogs({ f, onBack }: { f: BroadcastForm; onBack: () => void })
           className="z-50"
         >
           Please try again
+        </ConfirmDialog>
+      )}
+
+      {(notEditable || f.notEditable) && (
+        <ConfirmDialog
+          anatomy="sectioned"
+          contentType="label-xl"
+          layer="fixed"
+          width={600}
+          /* The broadcast is no longer a Draft (dev challenge, 3 Dec 2026): opened by
+             link, or submitted by someone else before this Save draft / Submit. Trying
+             again cannot help, so one button, named for where it goes, and no Escape,
+             scrim or Close: the page behind cannot be used. Copy composed, PROPOSAL. */
+          title={BROADCAST_COPY.notEditableTitle}
+          actions={<Button onClick={onNotEditable}>{BROADCAST_COPY.notEditableBack}</Button>}
+          className="z-50"
+        >
+          {BROADCAST_COPY.notEditableBody}
         </ConfirmDialog>
       )}
 
