@@ -641,7 +641,7 @@ function ChannelFields({
             77 tall): the preview takes the card's right half, so a pair side by
             side cut the address placeholder short (30 Oct 2026). */}
         {box('emailSenderName', 'Sender name', 'Enter sender name')}
-        {box('emailSenderAddress', 'Sender email address', 'Enter sender email address (optional)', { optional: true })}
+        {box('emailSenderAddress', 'Sender email address', 'Enter sender email address')}
       </>
     )
   return box('smsMessage', 'SMS message', 'Enter SMS message', { multiline: true })

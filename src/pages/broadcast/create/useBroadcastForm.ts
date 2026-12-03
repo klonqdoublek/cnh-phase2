@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BROADCAST_COPY,
+  isEmail,
   DEFAULT_DND,
   EMPTY_CONTENT,
   dndRule,
@@ -43,7 +44,9 @@ export const CHANNEL_FIELDS: Record<Channel, (keyof BroadcastContent)[]> = {
   SMS: ['smsMessage'],
 }
 /** Optional, as on the Template form: only their maximum is checked. */
-const OPTIONAL: (keyof BroadcastContent)[] = ['pushDeeplink', 'emailSenderAddress']
+/* Sender email address is required since 27 Nov 2026 (BA Natsinee; optional
+   from 30 Oct, as the Template form). */
+const OPTIONAL: (keyof BroadcastContent)[] = ['pushDeeplink']
 /** Each message box's maximum — the Template form's TH fields, which draft 2.2
  *  (Figma 85:19401, 15 Oct 2026) copies into the channel cards. */
 export const CONTENT_MAX: Record<keyof BroadcastContent, number> = {
@@ -180,6 +183,11 @@ export function useBroadcastForm({
   const [creating, setCreating] = useState(seed.open === 'submitting')
   const [failed, setFailed] = useState(seed.open === 'fail')
   const [failPending, setFailPending] = useState(!!failNext)
+  /** Which button started the checks: Save draft runs Submit's (BA Natsinee,
+   *  30 Nov 2026), then saves a Draft instead of queueing it. */
+  const [action, setAction] = useState<'submit' | 'draft'>(seed.action ?? 'submit')
+  /* The timers read the button through a ref: their closures predate setAction. */
+  const actionRef = useRef(action)
   /** The system's answer when the quiet periods leave no time to send. */
   const [dndFail, setDndFail] = useState<'submit' | 'draft' | null>(
     seed.open === 'dnd-submit' ? 'submit' : seed.open === 'dnd-draft' ? 'draft' : null,
@@ -293,6 +301,7 @@ export function useBroadcastForm({
           if (!OPTIONAL.includes(k)) e[k] = BROADCAST_COPY.required
         }
         else if (textProblem(k, content[k])) e[k] = textProblem(k, content[k])
+        else if (k === 'emailSenderAddress' && !isEmail(content[k])) e[k] = BROADCAST_COPY.invalidEmail
         else if (audience && isMessageBox(k)) {
           /* A field the file has no column for — left behind when the file or
              its ID column changed — would send as typed (requester, 1 Nov 2026). */
@@ -329,9 +338,9 @@ export function useBroadcastForm({
       setReadingFile(false)
       const result = checkAudience(audience, column, kind)
       if (!result.ok) return setBlocked(result.message)
-      /* The system validates the quiet periods with the rest and answers Unable
-         to submit (BA Natsinee, 12 Nov 2026). */
-      if (neverSends) return setDndFail('submit')
+      /* The system validates the quiet periods with the rest (BA Natsinee,
+         12 Nov 2026), for Submit and Save draft alike (30 Nov 2026). */
+      if (neverSends) return setDndFail(actionRef.current)
       setCheck(result.check)
       create(result.check)
     }, CHECK_MS)
@@ -350,13 +359,19 @@ export function useBroadcastForm({
     readFile()
   }
 
-  const submit = (root: HTMLElement | null) => {
+  /** Submit and Save draft run the same checks, in the same order (BA
+   *  Natsinee, 30 Nov 2026: "Validate all Require field as submit button";
+   *  a draft missing them left the list's columns blank). */
+  const run = (next: 'submit' | 'draft', root: HTMLElement | null) => {
     if (checking || readingFile) return
+    setAction(next)
+    actionRef.current = next
     const e = validate()
     setErrors(e)
     if (Object.keys(e).length) return scrollToError(root)
     readFile()
   }
+  const submit = (root: HTMLElement | null) => run('submit', root)
 
   const record = (status: BroadcastOwnStatus, checked = check): Omit<Broadcast, 'id'> => ({
     name: name.trim(),
@@ -396,20 +411,14 @@ export function useBroadcastForm({
       /* Submit is accepted into the queue (Queued); the job then reads the file,
          validates it and sends (Processing), and Published ends it (BA Broadcast Job
          Lifecycle, 29 Oct 2026; built 2 Nov 2026). Before, sending now went straight to Processing. */
+      if (actionRef.current === 'draft') return onCreate(record('Draft', checked), 'draft')
       onCreate(record('Queued', checked), 'submit')
     }, CREATE_MS)
   }
 
-  const saveDraft = (root: HTMLElement | null) => {
-    if (!name.trim()) {
-      setErrors({ name: BROADCAST_COPY.draftNeedsName })
-      return scrollToError(root)
-    }
-    /* Save draft is validated too, and answered the same way (BA Natsinee, 12 Nov 2026). */
-    if (neverSends) return setDndFail('draft')
-    if (changedNext) return setNotEditable(true)
-    onCreate(record('Draft'), 'draft')
-  }
+  /** Save draft = Submit without sending: every check, then the save. Until
+   *  30 Nov 2026 it needed the name only. */
+  const saveDraft = (root: HTMLElement | null) => run('draft', root)
 
   const closeDndFail = () => setDndFail(null)
   /** Edit on that dialog: back to the Do Not Disturb card. */
@@ -494,6 +503,7 @@ export function useBroadcastForm({
     closeDndFail,
     editDnd,
     blocked,
+    action,
     closeBlocked,
     retryBlocked,
     checkFailed,

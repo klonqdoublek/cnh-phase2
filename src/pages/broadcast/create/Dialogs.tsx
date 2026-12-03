@@ -18,6 +18,8 @@ export function Dialogs({
   notEditable?: boolean
   onNotEditable: () => void
 }) {
+  /* Save draft runs Submit's checks, so its failures say which button failed. */
+  const failTitle = f.action === 'draft' ? BROADCAST_COPY.draftFailTitle : BROADCAST_COPY.submitFailTitle
   return (
     <>
       {(f.creating || f.readingFile) && (
@@ -105,7 +107,7 @@ export function Dialogs({
           contentType="label-xl"
           layer="fixed"
           width={600}
-          title={BROADCAST_COPY.submitFailTitle}
+          title={failTitle}
           cancelLabel="Close"
           confirmLabel="Try again"
           onCancel={() => f.setCheckFailed(false)}
@@ -144,7 +146,7 @@ export function Dialogs({
           contentType="label-xl"
           layer="fixed"
           width={600}
-          title={BROADCAST_COPY.submitFailTitle}
+          title={failTitle}
           cancelLabel="Close"
           confirmLabel="Try again"
           onCancel={() => f.setFailed(false)}

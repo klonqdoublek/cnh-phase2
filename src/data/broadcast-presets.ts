@@ -15,9 +15,11 @@ export const FORM_PRESETS = [
   'no-channel',
   'channel-typing',
   'channel-errors',
-  'draft-no-name',
+  'draft-errors',
+  'draft-file-blocked',
   'over-max',
   'unknown-field',
+  'invalid-sender-email',
   'no-column',
   'schedule-empty',
   'schedule-past',
@@ -181,6 +183,8 @@ export type FormSeed = {
    *  held; `blocked` is its result when the file cannot be used; `dnd-submit` /
    *  `dnd-draft` the system's answer to quiet periods that leave no time to send. */
   open?: 'checking' | 'blocked' | 'check-fail' | 'submitting' | 'fail' | 'leave' | 'dnd-submit' | 'dnd-draft'
+  /** The button the open dialog answers: Submit (default) or Save draft. */
+  action?: 'submit' | 'draft'
   /** A button pressed on arrival, to show what it does on this state. */
   press?: 'submit' | 'draft'
   /** Errors an earlier Submit left on the form, held while the user edits. */
@@ -204,7 +208,7 @@ export const filled: FormSeed = {
     pushBody: MESSAGE,
     pushDeeplink: '',
     emailSenderName: 'Bangkok Bank',
-    emailSenderAddress: '',
+    emailSenderAddress: 'creditcard.loyalty.programme@bangkokbank.com',
   },
 }
 
@@ -348,13 +352,17 @@ export function formSeed(preset: FormPreset): FormSeed {
       return { ...emailTyped, errors: { file: BROADCAST_COPY.noFile, channels: BROADCAST_COPY.noChannel } }
     case 'channel-errors':
       return { ...emailTyped, press: 'submit' }
-    case 'draft-no-name':
+    /* Save draft runs every Submit check (BA Natsinee, 30 Nov 2026; was the name only). */
+    case 'draft-errors':
       return { press: 'draft' }
     case 'over-max':
       return OVER_MAX
     /* A `${…}` the file has no column for (made up: the file has no POLICY_NO). */
     case 'unknown-field':
       return { ...filled, content: { ...(filled.content as BroadcastContent), emailSubject: 'Special offer for ${POLICY_NO}' }, press: 'submit' }
+    /* Sender email address not an email (BA Natsinee, 27 Nov 2026). */
+    case 'invalid-sender-email':
+      return { ...filled, content: { ...(filled.content as BroadcastContent), emailSenderAddress: 'bangkokbank.com' }, press: 'submit' }
     case 'no-column':
       return { ...filled, column: '', press: 'submit' }
     case 'schedule-empty':
@@ -391,6 +399,8 @@ export function formSeed(preset: FormPreset): FormSeed {
       return { ...filled, open: 'checking' }
     case 'file-blocked':
       return { ...filled, file: { name: 'audience-cis.csv', text: NO_VALID_CSV }, open: 'blocked' }
+    case 'draft-file-blocked':
+      return { ...filled, file: { name: 'audience-cis.csv', text: NO_VALID_CSV }, open: 'blocked', action: 'draft' }
     case 'check-fail':
       return { ...filled, open: 'check-fail' }
     case 'submitting':

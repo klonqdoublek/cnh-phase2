@@ -267,14 +267,14 @@
   {
    "id": "bc-has-name",
    "kind": "decision",
-   "label": "Broadcast name entered?",
+   "label": "Pass every Submit check?",
    "section": "Broadcast"
   },
   {
    "id": "bc-draft-no-name",
    "kind": "screen",
-   "label": "Name needed for a draft",
-   "route": "#/broadcast/create/draft-no-name",
+   "label": "Save draft, every section marked",
+   "route": "#/broadcast/create/draft-errors",
    "section": "Broadcast"
   },
   {

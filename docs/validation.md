@@ -69,7 +69,7 @@ No row or column limit (requester, 4 Nov 2026). No check that the picked column 
 | Email | Email subject | Yes | 255 |
 | Email | Email content | Yes | 2048 |
 | Email | Sender name | Yes | 255 |
-| Email | Sender email address | No | 255 |
+| Email | Sender email address | Yes | 255 |
 | SMS | SMS message | Yes | 800 |
 
 | Rule | Error | Route |
@@ -77,13 +77,14 @@ No row or column limit (requester, 4 Nov 2026). No check that the picked column 
 | No channel switched on (CIS ID only; Email and SMS always have their one channel) | Negative Alert above the cards: *Please enable at least 1 notification channel* | `#/broadcast/create/no-channel` |
 | Required field empty (spaces only count as empty) | *This field is required* | `#/broadcast/create/channel-errors` |
 | Over the maximum | *Maximum N characters allowed.* | `#/broadcast/create/over-max` |
+| Sender email address is not an email (`x@y.z`) | *Invalid email address* (the audience file's row check, reused) | `#/broadcast/create/invalid-sender-email` |
 | A `${FIELD}` with no matching column in the file (message boxes only: Push title, Push message, Email subject, Email content, SMS message) | *${FIELD} is not a column in the audience file* (several: *${A}, ${B} are not columns in the audience file*) | `#/broadcast/create/unknown-field` |
 
-One message per field, in this order: required, then the maximum, then the unknown field.
+One message per field, in this order: required, then the maximum, then the email format (Sender email address only), then the unknown field.
 
 **Characters:** any character is allowed (BA sync, 9 Nov 2026). The V.4.3 allowed list and the forbidden runs (`<#…>`, `<@…>`, `[=…]`, `[#…]`) are not used in Broadcast.
 
-**No format check** on Deep link or Sender email address (requester, 2 Nov 2026, as CNH Template Management V.4.3). Only their length is checked.
+**No format check** on Deep link (requester, 2 Nov 2026, as CNH Template Management V.4.3). Only its length is checked. Sender email address is required and checked as an email since 27 Nov 2026 (BA Natsinee); before that it was optional with no format check, as the Template form, which keeps it that way.
 
 ### Step 4: Select Delivery Date
 
@@ -98,11 +99,15 @@ One message per field, in this order: required, then the maximum, then the unkno
 
 ### Save draft
 
-| Rule | Error | Route |
-|---|---|---|
-| Broadcast name required | *Enter a broadcast name to save a draft* (replaces every other error on the form) | `#/broadcast/create/draft-no-name` |
+**Save draft runs every Submit check**, in the same order, then saves a Draft instead of queueing it (BA Natsinee, Figma thread 2026635930, 30 Nov 2026: "Validate all Require field as submit button"; a draft missing them left the Broadcast list's columns blank). Every rule in this file applies, the full file read included. Only the failure dialog's title differs.
 
-Save draft checks nothing else: no maximum, no file read, no channel. A draft can hold a value over its limit; Submit catches it. Open question for the BA.
+| Case | What shows | Route |
+|---|---|---|
+| Any field rule fails | The same errors as Submit, the page scrolls to the first | `#/broadcast/create/draft-errors` |
+| The file cannot be used | *Unable to save the draft*, the reason as the body, **Close** / **Try again** | `#/broadcast/create/draft-file-blocked` |
+| The read or the save fails | *Unable to save the draft*, *Please try again*, **Close** / **Try again** | |
+
+Until 30 Nov 2026 Save draft checked the name only (*Enter a broadcast name to save a draft*, route `draft-no-name`, both removed).
 
 ### System failures
 
