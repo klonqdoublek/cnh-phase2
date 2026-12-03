@@ -28,8 +28,12 @@ export type ImportRecord = {
   createdBy: string
   /** When the file was imported. */
   createdAt: string
-  /** The latest time the system imported a row; none while Queue. */
+  /** The latest time the system imported a row; none while Queue. The
+   *  drawer's Updated at (12 Nov 2026) then reads createdAt. */
   updatedAt: string | null
+  /** The drawer's Updated by (BA Natsinee, 12 Nov 2026). No person edits an
+   *  import (the server job runs it), so absent reads createdBy. */
+  updatedBy?: string
   /** Templates in file; unknown (null) until the server has read the file. */
   total: number | null
   imported: number
@@ -206,5 +210,8 @@ export function importReportCsv(r: ImportRecord): string {
 
 export const importReportName = (r: ImportRecord) => `${r.fileName.replace(/\.[^.]+$/, '')}-import-report.csv`
 
-/** Download report is offered on a Published import once its report is generated. */
-export const reportOffered = (r: ImportRecord) => r.status === 'Published'
+/**
+ * Download report is offered on a Published import with failed rows, once its report is
+ * generated. An import where nothing failed has no report (BA Natsinee, 6 Nov 2026).
+ */
+export const reportOffered = (r: ImportRecord) => r.status === 'Published' && r.failed.length > 0

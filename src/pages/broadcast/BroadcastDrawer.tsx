@@ -298,7 +298,7 @@ export function BroadcastDrawer({
             width={600}
             destructive
             title={BROADCAST_COPY.cancelTitle}
-            cancelLabel={draft ? BROADCAST_COPY.cancelKeep : BROADCAST_COPY.cancelKeepQueued}
+            cancelLabel={BROADCAST_COPY.cancelKeep}
             confirmLabel={BROADCAST_COPY.cancel}
             onCancel={() => setCancelOpen(false)}
             onConfirm={onCancel}
