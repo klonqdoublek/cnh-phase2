@@ -305,10 +305,37 @@
    "section": "Broadcast"
   },
   {
+   "id": "bc-still-draft",
+   "kind": "decision",
+   "label": "Still a Draft?",
+   "section": "Broadcast"
+  },
+  {
    "id": "bc-edit",
    "kind": "screen",
    "label": "Edit broadcast — the draft reopened",
    "route": "#/broadcast/edit/BC-0007",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-not-editable",
+   "kind": "screen",
+   "label": "Unable to edit — opened by link, no longer a Draft",
+   "route": "#/broadcast/edit/BC-0011",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-edit-changed",
+   "kind": "screen",
+   "label": "Unable to edit — submitted by someone else",
+   "route": "#/broadcast/edit/BC-0007/changed-dialog",
+   "section": "Broadcast"
+  },
+  {
+   "id": "bc-view-locked",
+   "kind": "screen",
+   "label": "Drawer opened — no longer a Draft, no Edit",
+   "route": "#/broadcast/view/BC-0011",
    "section": "Broadcast"
   },
   {
@@ -1019,7 +1046,7 @@
   },
   {
    "from": "bc-view",
-   "to": "bc-edit",
+   "to": "bc-still-draft",
    "label": "Edit",
    "style": "solid",
    "touch": {
@@ -1028,6 +1055,36 @@
     "w": 61,
     "h": 44
    }
+  },
+  {
+   "from": "bc-still-draft",
+   "to": "bc-edit",
+   "label": "Yes",
+   "style": "solid"
+  },
+  {
+   "from": "bc-still-draft",
+   "to": "bc-not-editable",
+   "label": "No",
+   "style": "dashed"
+  },
+  {
+   "from": "bc-not-editable",
+   "to": "bc-view-locked",
+   "label": "Back to Broadcast message",
+   "style": "solid"
+  },
+  {
+   "from": "bc-edit",
+   "to": "bc-edit-changed",
+   "label": "Save draft / Submit, already submitted by someone else",
+   "style": "dashed"
+  },
+  {
+   "from": "bc-edit-changed",
+   "to": "bc-view-locked",
+   "label": "Back to Broadcast message",
+   "style": "solid"
   },
   {
    "from": "bc-view",

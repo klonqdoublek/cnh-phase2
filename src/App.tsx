@@ -119,13 +119,18 @@ export default function App() {
     go('/broadcast')
   }
 
-  const bcEditMatch = hash.match(/^#\/broadcast\/edit\/([A-Z]+-\d+)(?:\/(loading|fail|retry-fail|updated))?$/)
+  const bcEditMatch = hash.match(/^#\/broadcast\/edit\/([A-Z]+-\d+)(?:\/(loading|fail|retry-fail|updated|changed|changed-dialog))?$/)
   const editId = bcEditMatch?.[1]
-  /* A Draft whose last update did not finish opens too, locked until Retry save
-     succeeds (requester, 16 Nov 2026; before, the route refused it). */
-  const editDraft = editId ? broadcasts.find((b) => b.id === editId && b.status === 'Draft') : undefined
+  /* Only a Draft can be edited. A link to any other status opens the page under the
+     Unable to edit dialog; its button lands on the list with that broadcast's drawer
+     open (dev, 3 Dec 2026). Was: the list, silently. A Draft whose last update did
+     not finish opens too, locked until Retry save succeeds (requester, 16 Nov 2026). */
+  const editFound = editId ? broadcasts.find((b) => b.id === editId) : undefined
   /* `…/updated`: the page after a successful Retry save, its toast held. */
-  const editing = editDraft && bcEditMatch?.[2] === 'updated' && editDraft.updateFailed ? retryUpdate(editDraft) : editDraft
+  const editing =
+    editFound && editFound.status === 'Draft' && bcEditMatch?.[2] === 'updated' && editFound.updateFailed
+      ? retryUpdate(editFound)
+      : editFound
   if (editing)
     return (
       <BroadcastWizard
@@ -144,6 +149,15 @@ export default function App() {
         updated={editUpdated || bcEditMatch?.[2] === 'updated'}
         holdToast={bcEditMatch?.[2] === 'updated'}
         onToastClose={() => setEditUpdated(false)}
+        notEditable={editing.status !== 'Draft'}
+        changedNext={editing.status === 'Draft' && bcEditMatch?.[2] === 'changed'}
+        changedHeld={editing.status === 'Draft' && bcEditMatch?.[2] === 'changed-dialog'}
+        onNotEditable={() => {
+          /* `/changed`: someone else submitted the Draft, so the drawer shows it Queued. */
+          if (editing.status === 'Draft')
+            setBroadcasts((list) => list.map((x) => (x.id === editing.id ? { ...x, status: 'Queued' } : x)))
+          go(`/broadcast/view/${editing.id}`)
+        }}
         onBack={() => go('/broadcast')}
         onCreate={(b, kind) => {
           setBroadcasts((list) => list.map((x) => (x.id === editing.id ? { ...b, id: editing.id } : x)))
@@ -220,12 +234,14 @@ export default function App() {
   const importViewId = openImport ?? importView?.[1]
   const viewingImport = importViewId ? importRecords.find((r) => r.id === importViewId) : undefined
   const preset = listPreset(hash.match(/^#\/broadcast\/([a-z-]+)$/)?.[1])
-  const viewMatch = hash.match(/^#\/broadcast\/view\/([A-Z]+-\d+)(\/cancel(?:-fail)?|\/retry-fail|\/updated|\/download(?:\/fail)?)?$/)
+  const viewMatch = hash.match(/^#\/broadcast\/view\/([A-Z]+-\d+)(\/cancel(?:-fail)?|\/retry-fail|\/updated|\/download(?:\/fail)?|\/asap)?$/)
   const viewId = viewMatch?.[1]
   const viewFound = viewId ? broadcasts.find((b) => b.id === viewId) : undefined
   /* `…/updated`: the drawer after a successful Retry, its toast held. */
   const retriedView = viewMatch?.[2] === '/updated' && viewFound?.updateFailed ? retryUpdate(viewFound) : undefined
-  const viewing = openBroadcast ?? retriedView ?? viewFound
+  const viewed = openBroadcast ?? retriedView ?? viewFound
+  /* `/asap`: a Draft as if saved with Send as soon as possible (writer Natdanai, 24 Nov 2026). */
+  const viewing = viewed && viewMatch?.[2] === '/asap' && viewed.status === 'Draft' ? { ...viewed, startMode: 'now' as const } : viewed
   /* Download report's presets, on App maintenance: the confirm (`/fail`: its
      Download fails) and each result held open. */
   const reportDemo = broadcasts.find((b) => b.id === REPORT_DEMO_ID)
