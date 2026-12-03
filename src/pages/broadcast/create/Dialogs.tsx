@@ -75,6 +75,28 @@ export function Dialogs({
         </ConfirmDialog>
       )}
 
+      {f.dndFail && (
+        <ConfirmDialog
+          anatomy="sectioned"
+          contentType="label-xl"
+          layer="fixed"
+          width={600}
+          /* Quiet periods that leave no time to send: the system's answer on
+             Submit or Save draft, one dialog for both (BA Natsinee, 12 Nov 2026;
+             was an Alert on the Do Not Disturb card that blocked Submit). One
+             Edit button, no Try again: not a system failure, so trying again
+             cannot pass until the quiet time is edited (requester, 1 Dec 2026,
+             final design 918:687246 / 1370:366449). Edit closes it and brings
+             the Do Not Disturb card into view; Esc or outside just closes. */
+          title={BROADCAST_COPY.dndCoversAllTitle}
+          actions={<Button onClick={f.editDnd}>{BROADCAST_COPY.dndEdit}</Button>}
+          onDismiss={f.closeDndFail}
+          className="z-50"
+        >
+          {BROADCAST_COPY.dndCoversAllBody}
+        </ConfirmDialog>
+      )}
+
       {f.checkFailed && (
         <ConfirmDialog
           anatomy="sectioned"

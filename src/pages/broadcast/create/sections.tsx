@@ -713,8 +713,8 @@ export function Delivery({ f }: F) {
 /** When sending actually starts, given the quiet period. */
 function Outlook({ f }: F) {
   if (!f.start || !f.first) return null
-  /* Do Not Disturb that never ends has no start to promise; its warning is the
-     Do Not Disturb card's or the confirm dialog's (28 Oct 2026). */
+  /* Do Not Disturb that never ends has no start to promise; the system answers
+     it on Submit or Save draft (12 Nov 2026). */
   if (f.neverSends) return null
   return (
     <Alert
@@ -736,29 +736,6 @@ function Outlook({ f }: F) {
 }
 
 /* ── DND (its own card under Delivery Date) ──────────────────────────────── */
-
-/** Do Not Disturb that covers every day, all day (BA / Dev sync, 28 Oct
- *  2026): an Alert, Title only, as the Delivery card's Outlook, on the Do Not
- *  Disturb card as soon as the periods add up. Caution while editing; once
- *  Submit is pressed it is the error that blocks it and turns Negative, as the
- *  channel cards' Alert does (BA MoM and requester, 29 Oct 2026: Submit is
- *  never disabled; 28–29 Oct a warning only, on the card or in the confirm
- *  dialog, switched by a `?dndw=` Prototype control option). */
-function NeverSendsAlert({ error }: { error: boolean }) {
-  return error ? (
-    <Alert
-      appearance="negative"
-      icon={<Icon slug="close-circle" size={24} color="var(--color-icon-negative-default)" />}
-      title={BROADCAST_COPY.dndNeverSends}
-    />
-  ) : (
-    <Alert
-      appearance="caution"
-      icon={<Icon slug="caution" size={24} color="var(--color-icon-caution-default)" />}
-      title={BROADCAST_COPY.dndNeverSends}
-    />
-  )
-}
 
 /** One quiet period on two rows: its days, then its hours or All day (Figma
  *  310:7441), 32 apart (requester, 5 Nov 2026). Its trash is
@@ -897,11 +874,6 @@ export function DndCard({ f }: F) {
           {dnd.rules.length > 1 && <RemoveRule f={f} id={rule.id} which={` ${i + 1}`} />}
         </CardSurface>
       ))}
-      {f.neverSends && (
-        <div data-error={f.errors.dnd ? 'true' : undefined}>
-          <NeverSendsAlert error={!!f.errors.dnd} />
-        </div>
-      )}
       {/* Gone at the maximum, three periods (BA, 6 Nov 2026; requester picked
           hiding over a disabled button, the note above says why). */}
       {dnd.rules.length < DND_MAX_PERIODS && (
