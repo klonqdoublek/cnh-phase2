@@ -30,6 +30,11 @@ export type BroadcastDrawerProps = {
   onClose: () => void
   /** Draft only. */
   onEdit: () => void
+  /** Draft with `updateFailed` only: re-runs the update that did not finish.
+   *  Returns false when the system still cannot update (the fail dialog opens). */
+  onRetry?: () => boolean
+  /** Open with the Unable to update dialog already up (its preset route). */
+  retryFailed?: boolean
   /** Draft only: the broadcast is cancelled once the dialog confirms it. */
   onCancel: () => void
   /** Open with the Cancel dialog already up (its preset route). */
@@ -86,6 +91,9 @@ function sectionsOf(b: Broadcast): DrawerSectionSpec[] {
         ['Broadcast time', startLabel(b, true)],
         ['Quiet time', fmtDnd(b.dnd)],
       ],
+      /* A Draft whose update did not finish (BA, 5 Nov 2026): Negative, Retry in the footer.
+         Kept when the blue notes went (9 Nov 2026): it is a red box, as Error's. */
+      ...(b.updateFailed ? { note: BROADCAST_COPY.updateFailedNote, noteTone: 'negative' as const } : {}),
     },
     ...(b.channels.includes('Push notification')
       ? [
@@ -126,7 +134,8 @@ function sectionsOf(b: Broadcast): DrawerSectionSpec[] {
  * pattern leaves to its consumer: fixed to the right edge over the list with
  * no scrim (as the original), the 225ms slide-in, the `sidebar-collapse`
  * close, Escape, a click outside, and a focus trap. A Draft's footer has
- * Cancel broadcast (behind a confirm dialog) and Edit. A Queued broadcast can
+ * Cancel broadcast (behind a confirm dialog) and Edit; a Draft whose last
+ * update did not finish keeps Edit, disabled, with Retry beside it (BA and requester, 5 Nov 2026). A Queued broadcast can
  * be cancelled too but not edited (BA MoM, 29 Oct 2026; was Draft only), so
  * its footer has Cancel broadcast alone (Figma `Footer · Queued`). Once
  * processing starts it cannot be cancelled. Download report is Published's
@@ -142,6 +151,8 @@ export function BroadcastDrawer({
   broadcast,
   onClose,
   onEdit,
+  onRetry,
+  retryFailed: openRetryFailed,
   onCancel,
   confirmingCancel,
   cancelFailed: openFailed,
@@ -154,10 +165,16 @@ export function BroadcastDrawer({
   const [cancelOpen, setCancelOpen] = useState(!!confirmingCancel && cancellable)
   /* The status could not be updated: the broadcast keeps its status. */
   const [cancelFailed, setCancelFailed] = useState(!!openFailed && cancellable)
+  /* Retry could not finish the update: the record stays locked. */
+  const [retryFailed, setRetryFailed] = useState(!!openRetryFailed && !!broadcast.updateFailed)
+  const retry = () => {
+    setRetryFailed(false)
+    if (onRetry && !onRetry()) setRetryFailed(true)
+  }
   const [reporting, setReporting] = useState(!!confirmingDownload && reportReady(broadcast))
   /* The dialog owns Escape and clicks while it is up. */
   const dialogUp = useRef(cancelOpen || cancelFailed)
-  dialogUp.current = cancelOpen || cancelFailed || reporting
+  dialogUp.current = cancelOpen || cancelFailed || retryFailed || reporting
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setShown(true))
@@ -191,6 +208,8 @@ export function BroadcastDrawer({
     const onPointer = (event: MouseEvent) => {
       if (dialogUp.current) return
       if ((event.target as Element).closest?.('[data-report-download]')) return
+      /* Closing the toast that Retry raised leaves the drawer open. */
+      if ((event.target as Element).closest?.('[data-list-toast]')) return
       if (!panel.current?.contains(event.target as Node)) onClose()
     }
     const timer = setTimeout(() => document.addEventListener('mousedown', onPointer), 0)
@@ -256,9 +275,23 @@ export function BroadcastDrawer({
               <OutlineButton appearance="negative" onClick={() => setCancelOpen(true)} className="mr-auto h-[44px]">
                 {BROADCAST_COPY.cancel}
               </OutlineButton>
-              <Button onClick={onEdit} className="h-[44px]">
-                Edit
-              </Button>
+              {/* Still a Draft, so Edit stays; it is disabled while an update has not finished
+                  and Retry sits beside it (requester, 5 Nov 2026; BA: no editing until it succeeds). */}
+              {broadcast.updateFailed ? (
+                <div className="flex items-center gap-[var(--space-4)]">
+                  <Button disabled className="h-[44px]">
+                    Edit
+                  </Button>
+                  <Button onClick={retry} className="h-[44px]">
+                    {BROADCAST_COPY.retry}
+                    <Icon slug="refresh" size={16} color="currentColor" />
+                  </Button>
+                </div>
+              ) : (
+                <Button onClick={onEdit} className="h-[44px]">
+                  Edit
+                </Button>
+              )}
             </>
           ) : cancellable ? (
             <OutlineButton appearance="negative" onClick={() => setCancelOpen(true)} className="mr-auto h-[44px]">
@@ -327,6 +360,25 @@ export function BroadcastDrawer({
               onCancel()
             }}
             onDismiss={() => setCancelFailed(false)}
+            className="z-50"
+          >
+            Please try again
+          </ConfirmDialog>,
+          document.body,
+        )}
+      {retryFailed &&
+        createPortal(
+          <ConfirmDialog
+            anatomy="sectioned"
+            contentType="label-xl"
+            layer="fixed"
+            width={600}
+            title={BROADCAST_COPY.retryFailTitle}
+            cancelLabel="Close"
+            confirmLabel="Try again"
+            onCancel={() => setRetryFailed(false)}
+            onConfirm={retry}
+            onDismiss={() => setRetryFailed(false)}
             className="z-50"
           >
             Please try again

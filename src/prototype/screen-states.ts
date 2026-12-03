@@ -45,11 +45,11 @@ const IMPORT: Screen = {
     s('#/list/import/uploading', 'Loading', 'Uploading'),
     s('#/list/import/no-file', 'Error', 'Import pressed with no file'),
     s('#/list/import/too-large', 'Error', 'File over 10 MB'),
-    s('#/list/import/failure', 'Error', 'Import failure'),
+    s('#/list/import/failure', 'Dialog', 'Unable to import templates'),
     s('#/list/import/duplicate', 'Dialog', 'Replace imported templates?'),
     s('#/list/import/processing', 'Toast', 'Submitted: Import in progress toast'),
     s('#/list/import/process-failed', 'Error', 'Import fails on the server (proposal): Error on View import status'),
-    s('#/list/import/success', 'Data', 'Import done, new templates highlighted on the list'),
+    s('#/list/import/success', 'Data', 'Import done, new templates on the list'),
   ],
 }
 
@@ -68,6 +68,7 @@ const IMPORT_TEMPLATE: Screen = {
     s('#/import-template/error', 'Error', 'Unable to get information', true),
     s('#/import-template/view/IMP-0008', 'Error', 'Drawer: Error', true),
     s('#/import-template/view/IMP-0009/download', 'Dialog', 'Download the import report?', true),
+    s('#/import-template/view/IMP-0009/download/fail', 'Dialog', 'Unable to download', true),
     s('#/import-template/import', 'Dialog', 'Import (PROPOSAL)', true),
   ],
 }
@@ -88,16 +89,25 @@ const editBroadcast = (id: string): Screen => {
   const b = BROADCASTS.find((x) => x.id === id)
   /* A non-Draft's page lists the demo Draft's states, with its own link in place of the demo one. */
   const draft = b && b.status !== 'Draft' ? 'BC-0007' : id
-  const locked = b && b.status !== 'Draft' ? id : NOT_EDITABLE_DEMO
+  const notDraft = b && b.status !== 'Draft' ? id : NOT_EDITABLE_DEMO
+  /* A Draft whose last update did not finish opens locked, with Retry save (16 Nov 2026). */
+  const locked = BROADCASTS.find((x) => x.id === draft)?.updateFailed
   return {
     name: 'Edit broadcast',
     states: [
-      s(`#/broadcast/edit/${draft}`, 'Default', 'The draft'),
+      s(`#/broadcast/edit/${draft}`, 'Default', locked ? 'Locked: update not completed' : 'The draft'),
       s(`#/broadcast/edit/${draft}/loading`, 'Loading', 'Loading'),
-      s(`#/broadcast/edit/${draft}/fail`, 'Error', 'Submit fails on the next press'),
-      s(`#/broadcast/edit/${draft}/changed`, 'Error', 'Submitted by someone else: Unable to edit on the next save'),
-      s(`#/broadcast/edit/${draft}/changed-dialog`, 'Dialog', 'Unable to edit: submitted by someone else'),
-      s(`#/broadcast/edit/${locked}`, 'Error', 'Unable to edit: opened by link, no longer a Draft'),
+      ...(locked
+        ? [
+            s(`#/broadcast/edit/${draft}/updated`, 'Toast', 'Retry successful'),
+            s(`#/broadcast/edit/${draft}/retry-fail`, 'Error', 'Unable to update the broadcast', true),
+          ]
+        : [
+            s(`#/broadcast/edit/${draft}/fail`, 'Error', 'Submit fails on the next press'),
+            s(`#/broadcast/edit/${draft}/changed`, 'Error', 'Submitted by someone else: Unable to edit on the next save'),
+            s(`#/broadcast/edit/${draft}/changed-dialog`, 'Dialog', 'Unable to edit: submitted by someone else'),
+          ]),
+      s(`#/broadcast/edit/${notDraft}`, 'Error', 'Unable to edit: opened by link, no longer a Draft'),
     ],
   }
 }
@@ -136,6 +146,9 @@ const broadcastDetail = (id: string): Screen => {
       ...(b && isCancellable(b)
         ? [s(`${view}/cancel-fail`, 'Error', 'Unable to cancel the broadcast', true), s(`${view}/cancel`, 'Dialog', 'Cancel this broadcast?', true)]
         : []),
+      ...(b?.updateFailed
+        ? [s(`${view}/updated`, 'Toast', 'Retry successful'), s(`${view}/retry-fail`, 'Error', 'Unable to update the broadcast', true)]
+        : []),
       ...(b && reportReady(b)
         ? [
             s(`${view}/download/fail`, 'Error', 'Download fails on the next press', true),
@@ -166,6 +179,7 @@ const CREATE_BROADCAST: Screen = {
     s('#/broadcast/create/long-message-email', 'Data', 'Long message, Email'),
     s('#/broadcast/create/long-message-sms', 'Data', 'Long message, SMS'),
     s('#/broadcast/create/loading', 'Loading', 'Loading'),
+    s('#/broadcast/create/load-fail', 'Error', 'Unable to load information'),
     s('#/broadcast/create/checking', 'Loading', 'Checking file…'),
     s('#/broadcast/create/submitting', 'Loading', 'Submitting'),
     s('#/broadcast/create/file-error', 'Error', 'File cannot be read'),
@@ -173,9 +187,11 @@ const CREATE_BROADCAST: Screen = {
     s('#/broadcast/create/no-channel', 'Error', 'Step 1 filled, Submit pressed'),
     s('#/broadcast/create/channel-typing', 'Error', 'A channel on and typed in'),
     s('#/broadcast/create/channel-errors', 'Error', 'Channel typed in, Submit pressed'),
-    s('#/broadcast/create/draft-no-name', 'Error', 'Name needed for a draft'),
+    s('#/broadcast/create/draft-errors', 'Error', 'Save draft, every section marked'),
+    s('#/broadcast/create/draft-file-blocked', 'Error', 'Unable to save the draft, file cannot be used'),
     s('#/broadcast/create/over-max', 'Error', 'Every text field over its maximum'),
     s('#/broadcast/create/unknown-field', 'Error', 'Dynamic field not in the file'),
+    s('#/broadcast/create/invalid-sender-email', 'Error', 'Sender email address not an email'),
     s('#/broadcast/create/no-column', 'Error', 'No ID column selected'),
     s('#/broadcast/create/schedule-empty', 'Error', 'Schedule with no start'),
     s('#/broadcast/create/schedule-past', 'Error', 'Start in the past'),
@@ -192,7 +208,7 @@ const CREATE_BROADCAST: Screen = {
 export function screenOf(hash: string): Screen | null {
   if (hash === '' || hash === '#/' || /^#\/list(\/(loading|error|empty|import-menu))?$/.test(hash)) return NOTIFICATION_LIST
   if (/^#\/list\/import(\/[a-z-]+)?$/.test(hash)) return IMPORT
-  if (/^#\/import-template(\/(loading|error|empty|import|view\/[A-Z]+-[A-Z]?\d+(\/download)?))?$/.test(hash)) return IMPORT_TEMPLATE
+  if (/^#\/import-template(\/(loading|error|empty|import|view\/[A-Z]+-[A-Z]?\d+(\/download(\/fail)?)?))?$/.test(hash)) return IMPORT_TEMPLATE
   if (/^#\/create(\/[a-z]+)?$/.test(hash)) return CREATE_NOTIFICATION
   const edit = hash.match(/^#\/edit\/([^/]+)/)
   if (edit) return editNotification(edit[1])

@@ -28,10 +28,14 @@ export type ImportRecord = {
   createdBy: string
   /** When the file was imported. */
   createdAt: string
-  /** The latest time the system imported a row; none while Queue. */
+  /** The latest time the system imported a row; none while Queue. The
+   *  drawer's Updated at (12 Nov 2026) then reads createdAt. */
   updatedAt: string | null
-  /** Templates in file; unknown (null) until the server has read the file. */
-  total: number | null
+  /** The drawer's Updated by (BA Natsinee, 12 Nov 2026). No person edits an
+   *  import (the server job runs it), so absent reads createdBy. */
+  updatedBy?: string
+  /** Templates in file, known from the upload (as Broadcast's Total recipients). */
+  total: number
   imported: number
   failed: FailedRow[]
   /** Published, and the report generated (it starts when the status turns Published). */
@@ -51,8 +55,6 @@ export const IMPORT_TEMPLATE_COPY = {
   /* Was "Import a template file from Notification management to see it here" until the page had its own Import (1 Nov 2026, composed). */
   emptyLine: 'Import a template file to see its result here',
   importAction: 'Import',
-  /* Composed (design critique, 3 Nov 2026). */
-  refreshAction: 'Refresh',
   noResults: 'No results found',
   loadFail: 'Unable to get information',
   resultTitle: 'Import result',
@@ -62,16 +64,8 @@ export const IMPORT_TEMPLATE_COPY = {
   failed: 'Failed',
   reportTitle: 'Download the import report?',
   reportGenerating: 'The report is being generated. Download report is available once it is ready.',
-  /* One line per status, under the result (as Broadcast's Delivery result note). */
-  note: {
-    Queue: 'Waiting for the system to start. Nothing is imported yet.',
-    Processing: 'Importing the templates row by row. Imported templates are on Notification management as draft.',
-    Published: (failed: number) =>
-      failed
-        ? 'The import is finished. The templates that could not be imported are in the report.'
-        : 'The import is finished. Every template in the file was imported as draft.',
-    Failed: 'A system error stopped the import. Import the file again from Notification management.',
-  },
+  /* Error's red box under the result, the only note left (BA Natsinee, 18 Nov 2026, as Broadcast). */
+  failedNote: 'A system error stopped the import. Import the file again from Notification management.',
 }
 
 /* Slide 9's two rows: the report's error text is the backend's. */
@@ -100,7 +94,8 @@ export const IMPORT_RECORDS: ImportRecord[] = [
     createdBy: 'Panisa R.',
     createdAt: '2026-10-30T14:20:00',
     updatedAt: null,
-    total: null,
+    /* Composed fixture (24 Nov 2026): Queue now shows its count, as Broadcast. */
+    total: 18,
     imported: 0,
     failed: [],
     reportReady: false,

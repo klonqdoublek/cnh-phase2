@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { BROADCASTS, deliveryReportCsv, deliveryReportName, type Broadcast, type ListToast } from '@/data/broadcast'
+import { BROADCASTS, deliveryReportCsv, deliveryReportName, retryUpdate, type Broadcast, type ListToast } from '@/data/broadcast'
 import { LIST_TOAST, REPORT_DEMO_ID, formPreset, listPreset, reportPreset } from '@/data/broadcast-presets'
-import { IMPORT_HISTORY, IMPORT_PRESETS, type ImportPreset } from '@/data/import-spec'
+import { IMPORTED_RECORDS, IMPORT_PRESETS, recordKey, type ImportPreset } from '@/data/import-spec'
 import { TEMPLATES, type Template, type TemplateStatus } from '@/data/templates'
 import { fromValues, stampImported, toValues, togglesOf, type FormValues, type Toggles } from '@/data/template-form'
 import { go, useHash } from '@/lib/hash'
@@ -26,54 +26,35 @@ import { ImportDialog } from '@/pages/notifications/ImportDialog'
 const nextRunning = (list: Template[]) =>
   list.reduce((max, t) => Math.max(max, Number(t.id.replace(/\D/g, '')) || 0), list.length) + 1
 
-/** How long an imported row stays highlighted (PROPOSAL: 24 hours, pending BA). */
-const HIGHLIGHT_MS = 24 * 60 * 60 * 1000
-
 export default function App() {
   const hash = useHash()
   const [openTemplate, setOpenTemplate] = useState<Template | null>(null)
   const [downloadRequest, setDownloadRequest] = useState<Template | null>(null)
   const [notice, setNotice] = useState<ListNotice | null>(null)
   const [templates, setTemplates] = useState<Template[]>(TEMPLATES)
-  /** File name → ids of the templates its last import added (requester, 15 Oct 2026). */
-  const [importHistory, setImportHistory] = useState<Record<string, string[]>>(IMPORT_HISTORY)
+  /** Records imported before: template name (record key) → its id on the list (24 Nov 2026; was file name → ids, 15 Oct 2026). */
+  const [importedRecords, setImportedRecords] = useState<Record<string, string | null>>(IMPORTED_RECORDS)
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>(BROADCASTS)
   const [created, setCreated] = useState<ListToast | null>(null)
   const [openBroadcast, setOpenBroadcast] = useState<Broadcast | null>(null)
+  /* Retry save succeeded on the Edit page: its Retry successful toast. */
+  const [editUpdated, setEditUpdated] = useState(false)
   const [openImport, setOpenImport] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
-  /* Rows an import just added are highlighted (PROPOSAL, 2 Nov 2026, pending BA): id → when it landed. */
-  const [fresh, setFresh] = useState<ReadonlyMap<string, number>>(new Map())
 
-  /* Puts imported templates on the list. Importing over a file replaces the templates its earlier import added. */
-  const landImport = (imported: Template[], fileName?: string, replace?: boolean) => {
-    const gone = new Set(replace && fileName ? importHistory[fileName] : [])
+  /* Puts imported templates on the list. Confirmed over records imported before, each such record's
+     earlier row gives way to the new one (the backend's job; the prototype stands in). */
+  const landImport = (imported: Template[], _fileName?: string, replace?: boolean) => {
+    const gone = new Set(
+      replace ? imported.map((t) => importedRecords[recordKey(t.name)]).filter((id): id is string => !!id) : [],
+    )
     const base = nextRunning(templates)
     const stamped = imported.map((t, i) => stampImported(t, base + i))
     setTemplates((list) => [...stamped, ...list.filter((t) => !gone.has(t.id))])
-    if (fileName) setImportHistory((h) => ({ ...h, [fileName]: stamped.map((t) => t.id) }))
-    const now = Date.now()
-    setFresh((m) => new Map([...m, ...stamped.map((t) => [t.id, now] as const)]))
+    setImportedRecords((r) => ({ ...r, ...Object.fromEntries(stamped.map((t) => [recordKey(t.name), t.id])) }))
   }
   /* Since 28 Oct 2026 (BA / Dev) Import submits a job; the templates land when the server is done, about 10 minutes later. */
   const importJobs = useImportJobs(landImport)
-
-  const unfresh = (gone: (id: string, landed: number) => boolean) =>
-    setFresh((m) => ([...m].some(([id, at]) => gone(id, at)) ? new Map([...m].filter(([id, at]) => !gone(id, at))) : m))
-
-  /* The highlight goes three ways (requester, 2 Nov 2026):
-     1. after HIGHLIGHT_MS, as Gmail's new mail stops standing out (?hl=<seconds> shortens it for a demo);
-     2. when the user leaves Notification management after seeing it, so a new visit starts plain;
-        a row that lands while the user is elsewhere keeps it until seen;
-     3. when the user opens that template. */
-  const highlightMs = (Number(new URLSearchParams(location.search).get('hl')) || 0) * 1000 || HIGHLIGHT_MS
-  useEffect(() => {
-    if (fresh.size === 0) return
-    const next = Math.min(...fresh.values()) + highlightMs - Date.now()
-    const timer = setTimeout(() => unfresh((_, at) => Date.now() - at >= highlightMs), Math.max(0, next))
-    return () => clearTimeout(timer)
-  }, [fresh, highlightMs])
-  const onNotificationList = hash === '' || hash === '#/' || hash.startsWith('#/list')
 
   /* Import Template shows each import's status as it was when the page opened (requester, 2 Nov 2026:
      the real list is not expected to update live; open, Dev). Jobs keep running; leaving and coming
@@ -86,17 +67,6 @@ export default function App() {
     setImportSnapshot((snap) => (snap && !retakeSnapshot.current ? snap : [...importJobs.history.map(recordOfJob), ...IMPORT_RECORDS]))
     retakeSnapshot.current = false
   }, [onImportTemplatePage, importJobs.history])
-  const seenFresh = useRef(new Set<string>())
-  useEffect(() => {
-    if (onNotificationList) {
-      fresh.forEach((_, id) => seenFresh.current.add(id))
-      return
-    }
-    if (seenFresh.current.size === 0) return
-    const seen = seenFresh.current
-    seenFresh.current = new Set()
-    unfresh((id) => seen.has(id))
-  }, [onNotificationList, fresh])
 
   const backToList = (n: ListNotice) => {
     setNotice(n)
@@ -117,21 +87,39 @@ export default function App() {
     go('/broadcast')
   }
 
-  const editId = hash.match(/^#\/broadcast\/edit\/([A-Z]+-\d+)(?:\/(?:loading|fail|changed(?:-dialog)?))?$/)?.[1]
+  const bcEditMatch = hash.match(/^#\/broadcast\/edit\/([A-Z]+-\d+)(?:\/(loading|fail|retry-fail|updated|changed|changed-dialog))?$/)
+  const editId = bcEditMatch?.[1]
   /* Only a Draft can be edited. A link to any other status opens the page under the
      Unable to edit dialog; its button lands on the list with that broadcast's drawer
-     open (dev, 3 Dec 2026). Was: the list, silently. */
-  const editing = editId ? broadcasts.find((b) => b.id === editId) : undefined
+     open (dev, 3 Dec 2026). Was: the list, silently. A Draft whose last update did
+     not finish opens too, locked until Retry save succeeds (requester, 16 Nov 2026). */
+  const editFound = editId ? broadcasts.find((b) => b.id === editId) : undefined
+  /* `…/updated`: the page after a successful Retry save, its toast held. */
+  const editing =
+    editFound && editFound.status === 'Draft' && bcEditMatch?.[2] === 'updated' && editFound.updateFailed
+      ? retryUpdate(editFound)
+      : editFound
   if (editing)
     return (
       <BroadcastWizard
-        key={hash}
+        /* Retry save remounts the page unlocked, on the record it completed. */
+        key={`${hash}:${editing.updateFailed ? 'locked' : 'open'}`}
         initial={editing}
-        loading={hash.endsWith('/loading')}
-        failNext={hash.endsWith('/fail')}
+        loading={bcEditMatch?.[2] === 'loading'}
+        failNext={bcEditMatch?.[2] === 'fail'}
+        retryFailed={bcEditMatch?.[2] === 'retry-fail'}
+        onRetry={() => {
+          /* The prototype's Retry always finishes the update; `…/retry-fail` shows the No branch. */
+          setBroadcasts((list) => list.map((x) => (x.id === editing.id ? retryUpdate(x) : x)))
+          setEditUpdated(true)
+          return true
+        }}
+        updated={editUpdated || bcEditMatch?.[2] === 'updated'}
+        holdToast={bcEditMatch?.[2] === 'updated'}
+        onToastClose={() => setEditUpdated(false)}
         notEditable={editing.status !== 'Draft'}
-        changedNext={editing.status === 'Draft' && hash.endsWith('/changed')}
-        changedHeld={editing.status === 'Draft' && hash.endsWith('/changed-dialog')}
+        changedNext={editing.status === 'Draft' && bcEditMatch?.[2] === 'changed'}
+        changedHeld={editing.status === 'Draft' && bcEditMatch?.[2] === 'changed-dialog'}
         onNotEditable={() => {
           /* `/changed`: someone else submitted the Draft, so the drawer shows it Queued. */
           if (editing.status === 'Draft')
@@ -152,6 +140,7 @@ export default function App() {
       <BroadcastWizard
         key={hash}
         loading={hash.endsWith('/loading')}
+        loadFailed={hash.endsWith('/load-fail')}
         failNext={hash.endsWith('/fail')}
         preset={formPreset(hash.match(/^#\/broadcast\/create\/([a-z-]+)$/)?.[1])}
         onBack={() => go('/broadcast')}
@@ -210,13 +199,16 @@ export default function App() {
      `#/list/import-menu` shows the menu open. */
   const importMenuHeld = hash === '#/list/import-menu'
   const importRecords: ImportRecord[] = importSnapshot ?? [...importJobs.history.map(recordOfJob), ...IMPORT_RECORDS]
-  const importView = hash.match(/^#\/import-template\/view\/([A-Z]+-[A-Z]?\d+)(\/download|\/loading)?$/)
+  const importView = hash.match(/^#\/import-template\/view\/([A-Z]+-[A-Z]?\d+)(\/download(?:\/fail)?|\/loading)?$/)
   const importViewId = openImport ?? importView?.[1]
   const viewingImport = importViewId ? importRecords.find((r) => r.id === importViewId) : undefined
   const preset = listPreset(hash.match(/^#\/broadcast\/([a-z-]+)$/)?.[1])
-  const viewMatch = hash.match(/^#\/broadcast\/view\/([A-Z]+-\d+)(\/cancel(?:-fail)?|\/download(?:\/fail)?|\/asap)?$/)
+  const viewMatch = hash.match(/^#\/broadcast\/view\/([A-Z]+-\d+)(\/cancel(?:-fail)?|\/retry-fail|\/updated|\/download(?:\/fail)?|\/asap)?$/)
   const viewId = viewMatch?.[1]
-  const viewed = openBroadcast ?? (viewId ? broadcasts.find((b) => b.id === viewId) : undefined)
+  const viewFound = viewId ? broadcasts.find((b) => b.id === viewId) : undefined
+  /* `…/updated`: the drawer after a successful Retry, its toast held. */
+  const retriedView = viewMatch?.[2] === '/updated' && viewFound?.updateFailed ? retryUpdate(viewFound) : undefined
+  const viewed = openBroadcast ?? retriedView ?? viewFound
   /* `/asap`: a Draft as if saved with Send as soon as possible (writer Natdanai, 24 Nov 2026). */
   const viewing = viewed && viewMatch?.[2] === '/asap' && viewed.status === 'Draft' ? { ...viewed, startMode: 'now' as const } : viewed
   /* Download report's presets, on App maintenance: the confirm (`/fail`: its
@@ -243,7 +235,6 @@ export default function App() {
                   : 'ready'
           }
           onRetry={() => go('/import-template')}
-          onRefresh={() => setImportSnapshot([...importJobs.history.map(recordOfJob), ...IMPORT_RECORDS])}
         />
       ) : onBroadcast ? (
         <BroadcastList
@@ -251,8 +242,8 @@ export default function App() {
           broadcasts={hash === '#/broadcast/empty' ? [] : broadcasts}
           onCreate={() => go('/broadcast/create')}
           onOpen={setOpenBroadcast}
-          created={preset ? LIST_TOAST[preset] : created}
-          holdToast={!!preset}
+          created={preset ? LIST_TOAST[preset] : retriedView ? { name: retriedView.name, draft: true, updated: true } : created}
+          holdToast={!!preset || !!retriedView}
           onCreatedClose={() => setCreated(null)}
           reportOpen={reportConfirm ? reportDemo : undefined}
           reportFailNext={!!reportConfirm?.[1]}
@@ -280,17 +271,13 @@ export default function App() {
           onNoticeClose={() => setNotice(null)}
           onRetry={() => go('/list')}
           onCreate={() => go('/create')}
-          onOpenTemplate={(t) => {
-            setOpenTemplate(t)
-            unfresh((id) => id === t.id)
-          }}
-          highlightIds={new Set(fresh.keys())}
+          onOpenTemplate={setOpenTemplate}
           downloadRequest={downloadRequest}
           onDownloadRequestHandled={() => setDownloadRequest(null)}
           importPreset={importPreset}
           importMenuHeld={importMenuHeld}
           onViewImports={() => go('/import-template')}
-          importedNames={Object.keys(importHistory)}
+          importedRecords={Object.keys(importedRecords)}
           onImport={landImport}
           importJobs={importJobs}
         />
@@ -307,6 +294,17 @@ export default function App() {
           onEdit={() => {
             setOpenBroadcast(null)
             go(`/broadcast/edit/${viewing.id}`)
+          }}
+          retryFailed={viewMatch?.[2] === '/retry-fail'}
+          onRetry={() => {
+            /* The prototype's Retry always finishes the update; `…/retry-fail` shows the No branch.
+               The drawer stays open on the completed record, Edit enabled (requester, 16 Nov 2026;
+               before, it closed onto the list). */
+            const done = retryUpdate(viewing)
+            setBroadcasts((list) => list.map((x) => (x.id === viewing.id ? done : x)))
+            if (openBroadcast) setOpenBroadcast(done)
+            setCreated({ name: viewing.name, draft: true, updated: true })
+            return true
           }}
           confirmingCancel={viewMatch?.[2] === '/cancel'}
           cancelFailed={viewMatch?.[2] === '/cancel-fail'}
@@ -326,7 +324,7 @@ export default function App() {
       {onImportTemplate && (
         <ImportDialog
           open={importOpen || hash === '#/import-template/import'}
-          importedNames={Object.keys(importHistory)}
+          importedRecords={Object.keys(importedRecords)}
           onClose={() => {
             setImportOpen(false)
             if (hash === '#/import-template/import') go('/import-template')
@@ -344,7 +342,8 @@ export default function App() {
         <ImportTemplateDrawer
           key={`${viewingImport.id}${importView?.[2] ?? ''}`}
           record={viewingImport}
-          confirmingDownload={importView?.[2] === '/download'}
+          confirmingDownload={!!importView?.[2]?.startsWith('/download')}
+          downloadFailNext={importView?.[2] === '/download/fail'}
           holdLoading={importView?.[2] === '/loading'}
           onClose={() => {
             setOpenImport(null)

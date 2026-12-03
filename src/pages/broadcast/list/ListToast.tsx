@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from '@/bbl/icon'
 import { Toast } from '@/bbl/toast'
 
@@ -11,7 +12,8 @@ const ICON = {
 
 /** The list's toast after Create returns: webds `Toast`, Positive unless told
  *  otherwise, fixed 16 from the top and right at the original's 620. It
- *  closes after 3 s unless `hold` (a preset route keeps it open). */
+ *  closes after 3 s unless `hold` (a preset route keeps it open). Portalled to
+ *  the body so it shows over an open drawer at the same layer (Retry, 16 Nov 2026). */
 export function ListToast({
   open,
   appearance = 'positive',
@@ -34,8 +36,8 @@ export function ListToast({
   }, [open, hold, onClose])
 
   if (!open) return null
-  return (
-    <div className="fixed top-[var(--space-4)] right-[var(--space-4)] z-50 w-[620px] shadow-[var(--shadow-raised)]">
+  return createPortal(
+    <div data-list-toast className="fixed top-[var(--space-4)] right-[var(--space-4)] z-50 w-[620px] shadow-[var(--shadow-raised)]">
       <Toast
         appearance={appearance}
         icon={<Icon slug={ICON[appearance].slug} size={24} color={ICON[appearance].color} />}
@@ -43,6 +45,7 @@ export function ListToast({
         description={description}
         onClose={onClose}
       />
-    </div>
+    </div>,
+    document.body,
   )
 }
