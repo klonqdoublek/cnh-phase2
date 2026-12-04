@@ -45,6 +45,9 @@ export const IMPORT_COPY = {
      the limit. 20–22 Oct it was the empty zone's hint and the file was not taken. */
   size: 'Max file size: 10 MB',
   noFile: 'Select a .jsonl file to import',
+  /* The Inline Message under the zone on Import with no file, as the Import Figma draws it
+     (Flow Ver.2, screen 376:42506; requester, 4 Dec 2026: "ตาม Figma ทั้งหมด"). */
+  noFileMessage: 'Please select a .jsonl file to import',
   hasErrors: 'Remove the file and choose another to continue',
   uploading: 'Importing templates…',
   /* Inside the file slot since 20 Oct 2026 (CMS's upload-failed slot); the banner's
