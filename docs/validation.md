@@ -43,8 +43,8 @@ On pick, only the type and size are checked (BA, 19 Oct 2026). The whole file is
 
 | Case | What shows | Route |
 |---|---|---|
-| File has no rows | Dialog *Unable to submit the broadcast*, body *The file has no recipients*, **Close** / **Try again** | |
-| File has no valid recipient | Same dialog, body *The file has no valid recipients. Fix the file and upload it again* | `#/broadcast/create/file-blocked` |
+| File has no rows | Dialog *Invalid recipient information*, body *Your file may contain incomplete recipient information or some information that may be in an incorrect format. Please check the file and upload it again.*, **OK** only. After OK, *The file has no recipients* shows under Upload File | |
+| File has no valid recipient | Same dialog. After OK, *The file has no valid recipients. Fix the file and upload it again* shows under Upload File | `#/broadcast/create/file-blocked` |
 | The read fails (system) | Same dialog, **Close** / **Try again** | `#/broadcast/create/check-fail` |
 
 **Close** leaves the reason under Upload File. **Try again** reads the file again. The reason text comes from the backend in production (PROPOSAL, pending BA, Q16).
@@ -104,7 +104,7 @@ One message per field, in this order: required, then the maximum, then the email
 | Case | What shows | Route |
 |---|---|---|
 | Any field rule fails | The same errors as Submit, the page scrolls to the first | `#/broadcast/create/draft-errors` |
-| The file cannot be used | *Unable to save the draft*, the reason as the body, **Close** / **Try again** | `#/broadcast/create/draft-file-blocked` |
+| The file cannot be used | The same dialog as Submit, *Invalid recipient information*, **OK** only; the reason shows under Upload File after OK | `#/broadcast/create/draft-file-blocked` |
 | The read or the save fails | *Unable to save the draft*, *Please try again*, **Close** / **Try again** | |
 
 Until 30 Nov 2026 Save draft checked the name only (*Enter a broadcast name to save a draft*, route `draft-no-name`, both removed).

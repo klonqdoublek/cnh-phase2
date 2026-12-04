@@ -62,16 +62,13 @@ export function Dialogs({
           contentType="label-xl"
           layer="fixed"
           width={600}
-          /* A file the read cannot use: the final design's dialog, Close / Try
-             again (Submit Result master 918:689311, requester 1 Dec 2026; 12 Nov
-             – 1 Dec the system-fail title over the read's reason; before 12 Nov
-             "The audience file cannot be used" with Close only). The reason
-             shows under Upload File once it is closed. */
+          /* A file the read cannot use (no rows, no valid recipient), on Submit
+             and Save draft alike: master 918:688927 (requester, 4 Dec 2026,
+             after the BA asked for the case back on 3 Dec), one OK. Was
+             "Unable to proceed", Close / Try again (1–4 Dec). The reason shows
+             under Upload File once it is closed. */
           title={BROADCAST_COPY.fileBlockedTitle}
-          cancelLabel="Close"
-          confirmLabel="Try again"
-          onCancel={f.closeBlocked}
-          onConfirm={f.retryBlocked}
+          actions={<Button onClick={f.closeBlocked}>{BROADCAST_COPY.fileBlockedOk}</Button>}
           onDismiss={f.closeBlocked}
           className="z-50"
         >

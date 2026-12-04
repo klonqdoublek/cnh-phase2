@@ -353,12 +353,6 @@ export function useBroadcastForm({
     scrollToError(document.body)
   }
 
-  /** Try again on the blocked dialog: Submit's read runs again. */
-  const retryBlocked = () => {
-    setBlocked(null)
-    readFile()
-  }
-
   /** Submit and Save draft run the same checks, in the same order (BA
    *  Natsinee, 30 Nov 2026: "Validate all Require field as submit button";
    *  a draft missing them left the list's columns blank). */
@@ -508,7 +502,6 @@ export function useBroadcastForm({
     blocked,
     action,
     closeBlocked,
-    retryBlocked,
     checkFailed,
     setCheckFailed,
     creating,
