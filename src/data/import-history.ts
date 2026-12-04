@@ -63,7 +63,6 @@ export const IMPORT_TEMPLATE_COPY = {
   imported: 'Imported',
   failed: 'Failed',
   reportTitle: 'Download the import report?',
-  reportGenerating: 'The report is being generated. Download report is available once it is ready.',
   /* Error's red box under the result, the only note left (BA Natsinee, 18 Nov 2026, as Broadcast). */
   failedNote: 'A system error stopped the import. Import the file again from Notification management.',
 }
@@ -202,7 +201,9 @@ export function importReportCsv(r: ImportRecord): string {
 export const importReportName = (r: ImportRecord) => `${r.fileName.replace(/\.[^.]+$/, '')}-import-report.csv`
 
 /**
- * Download report is offered on a Published import with failed rows, once its report is
- * generated. An import where nothing failed has no report (BA Natsinee, 6 Nov 2026).
+ * Download report is offered on every Published import, once its report is generated. An
+ * import where nothing failed offers it too, and its file holds the header only, as the Import
+ * Figma draws it (Flow Ver.2, screen 375:25550; requester, 4 Dec 2026: code follows Figma).
+ * 16 Nov–4 Dec 2026 it had no report (BA Natsinee's Figma comment, 6 Nov 2026).
  */
-export const reportOffered = (r: ImportRecord) => r.status === 'Published' && r.failed.length > 0
+export const reportOffered = (r: ImportRecord) => r.status === 'Published'
