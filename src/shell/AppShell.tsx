@@ -13,7 +13,7 @@ export const NAV: ProductNavGroup[] = [
     label: 'Customer Notification Hub',
     items: [
       { id: 'template-management', label: 'Notification management' },
-      { id: 'broadcast', label: 'Broadcast message' },
+      { id: 'broadcast', label: 'Broadcasting' },
     ],
   },
 ]

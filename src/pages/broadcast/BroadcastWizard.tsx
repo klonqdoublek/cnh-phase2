@@ -142,7 +142,7 @@ function Wizard({
             <Icon slug="chevron-left" size={24} />
           </button>
         }
-        title={f.editing ? BROADCAST_COPY.edit : BROADCAST_COPY.create}
+        title={f.editing ? BROADCAST_COPY.edit : BROADCAST_COPY.createTitle}
         actions={
           <>
             {/* Locked (requester, 16 Nov 2026): Save draft turns Retry save, the same
@@ -154,7 +154,7 @@ function Wizard({
               </OutlineButton>
             ) : (
               <OutlineButton className={FOOTER_BUTTON} disabled={loading || (f.editing && !f.changed)} onClick={() => f.saveDraft(body.current)}>
-                Save draft
+                Save as draft
               </OutlineButton>
             )}
             <Button className={FOOTER_BUTTON} disabled={loading || f.locked} onClick={() => f.submit(body.current)}>
@@ -171,16 +171,16 @@ function Wizard({
           </div>
         ) : (
           <>
-            <Section title="Step 1: Basic information">
+            <Section title="Step 1: Enter general information about the broadcast">
               <BasicInfo f={f} />
             </Section>
-            <Section title="Step 2: Validate Audience file">
+            <Section title="Step 2: Provide recipient information">
               <AudienceFile f={f} />
             </Section>
-            <Section title="Step 3: Create broadcast message" alert={<ChannelAlert f={f} />}>
+            <Section title="Step 3: Enter broadcast content" alert={<ChannelAlert f={f} />}>
               <MessageContent f={f} focus={focus} />
             </Section>
-            <Section title="Step 4: Delivery Date">
+            <Section title="Step 4: Set broadcast time">
               <div className="flex flex-col gap-[var(--space-8)]">
                 <Delivery f={f} />
                 <DndCard f={f} />
