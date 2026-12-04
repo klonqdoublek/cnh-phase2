@@ -17,6 +17,7 @@ import {
 export const IMPORT_PRESETS = [
   'initial',
   'no-file',
+  'wrong-type',
   'too-large',
   'selected',
   'duplicate',
@@ -160,7 +161,9 @@ export type FileCheck =
   | { ok: true; templates: Template[] }
   | { ok: false; problem: 'size' | 'unreadable'; message: string }
 
-/** The upload control takes .jsonl only (requester, 22 Oct 2026): another type is never picked. */
+/** The chooser filters by .jsonl (requester, 22 Oct 2026). A file of another type that still gets
+ *  through is not taken and the zone reads as no file (Wrong file type uploaded, Import Figma
+ *  screen 680:210480; requester, 4 Dec 2026). */
 export const isJsonl = (name: string) => name.toLowerCase().endsWith('.jsonl')
 
 export function parseTemplates(body: string): FileCheck {
@@ -224,7 +227,7 @@ const VALID_FILES: DemoFile[] = [
 
 /** One file per import (15 Oct 2026); `duplicate` picks a file the history already holds. */
 export function presetFile(preset: ImportPreset): DemoFile | null {
-  if (preset === 'initial' || preset === 'no-file') return null
+  if (preset === 'initial' || preset === 'no-file' || preset === 'wrong-type') return null
   /* A stand-in size: the route cannot carry a file over 10 MB. */
   if (preset === 'too-large') return { ...VALID_FILES[0], size: 14.2 * 1024 * 1024 }
   if (preset === 'duplicate') return VALID_FILES[2]
