@@ -44,8 +44,9 @@ const typeLabel = (name: string) => (name.includes('.') ? name.slice(name.lastIn
  * "drop to replace" cannot happen (was: a drag of two or more turned the zone
  * Negative with "1 File Only", 29 Oct 2026; a file dropped on the slot
  * replaced it, 28 Oct 2026). The chooser filters by .jsonl; a file of another
- * type is not taken, so there is no Invalid file format state (requester,
- * 22 Oct 2026).
+ * type that still gets through is not taken, and the zone turns Error as with
+ * no file (Wrong file type uploaded, Import Figma screen 680:210480; requester,
+ * 4 Dec 2026; 22 Oct–4 Dec 2026 it was dropped with no message).
  *
  * Picking a file only puts it in the slot. The checks run on Import
  * (requester, 22 Oct 2026; was: the moment the file was picked): a file, then
@@ -99,7 +100,7 @@ export function ImportDialog({
       setPicked({ key: nextKey.current++, file, size, problem })
     } else setPicked(null)
     setPhase(preset === 'uploading' ? 'uploading' : preset === 'failure' ? 'failed' : preset === 'duplicate' ? 'replace' : 'idle')
-    setMessage(preset === 'no-file' ? IMPORT_COPY.noFile : null)
+    setMessage(preset === 'no-file' || preset === 'wrong-type' ? IMPORT_COPY.noFile : null)
   }, [open, preset])
 
   const failed = phase === 'failed'
@@ -121,8 +122,13 @@ export function ImportDialog({
     if (!list?.length) return
     /* The chooser takes one file (no `multiple`). */
     const file = list[0]
-    /* The chooser offers .jsonl only; a file of another type is not taken. */
-    if (!isJsonl(file.name)) return
+    /* The chooser offers .jsonl only; a file of another type that gets through is not taken,
+       and the zone reads as no file (Wrong file type uploaded, 4 Dec 2026). */
+    if (!isJsonl(file.name)) {
+      setPicked(null)
+      setPhase('idle')
+      return setMessage(IMPORT_COPY.noFile)
+    }
     setMessage(null)
     setPhase('idle')
     setPicked({ key: nextKey.current++, file, size: file.size, problem: null })
