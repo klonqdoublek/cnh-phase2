@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '@/bbl/icon'
 import { IconButton } from '@/bbl/icon-button'
-import { InlineMessage } from '@/bbl/inline-message'
 import { OutlineButton } from '@/bbl/outline-button'
 import { SpinnerLoader } from '@/bbl/building-block-spinner-loader'
 import { DetailDrawer } from '@/patterns/detail-drawer'
@@ -70,7 +69,9 @@ function sectionsOf(r: ImportRecord): DrawerSectionSpec[] {
  *
  * Download report (BA & Dev deck, slide 9): Published only, and only once the
  * report is generated, which starts when the status turns Published. Until
- * then the button is disabled with a line saying so (composed, 30 Oct 2026).
+ * then the footer is empty, as the Import Figma draws Report being generated
+ * (screen 375:25410; requester, 4 Dec 2026: code follows Figma; 30 Oct–4 Dec
+ * 2026 the button showed disabled beside a composed line saying so).
  * The report holds the failed rows only, so the user can fix and import them
  * again. A download that fails shows the common "Unable to download" modal with
  * Close / Try again, as Broadcast (BA Natsinee, Figma comment 18 Nov 2026; was
@@ -187,20 +188,11 @@ export function ImportTemplateDrawer({ record, onClose, confirmingDownload, hold
           <IconButton size={24} label="Close" icon={<Icon slug="sidebar-collapse" size={24} />} onClick={onClose} />
         }
         actions={
-          reportOffered(record) ? (
+          reportOffered(record) && record.reportReady ? (
             <div className="flex w-full items-center justify-end gap-[var(--space-4)]">
-              {!record.reportReady && (
-                <InlineMessage size="s" className="min-w-px flex-1">
-                  {COPY.reportGenerating}
-                </InlineMessage>
-              )}
-              <OutlineButton disabled={!record.reportReady} onClick={() => setReporting(true)} className="h-[44px] shrink-0">
+              <OutlineButton onClick={() => setReporting(true)} className="h-[44px] shrink-0">
                 Download report
-                <Icon
-                  slug="download"
-                  size={16}
-                  color={record.reportReady ? 'var(--color-icon-highlight-default)' : 'var(--color-icon-disabled-default)'}
-                />
+                <Icon slug="download" size={16} color="var(--color-icon-highlight-default)" />
               </OutlineButton>
             </div>
           ) : (
