@@ -23,9 +23,8 @@ import {
   BROADCAST_SERVICE_CODES,
   DAYS,
   DND_MAX_PERIODS,
-  ID_LABEL,
   RECIPIENT_TYPE_LABEL,
-  TIME_ZONES,
+  timeZoneLabel,
   endsNextDay,
   fmtDateTime,
   isMessageBox,
@@ -99,7 +98,7 @@ export function BasicInfo({ f }: F) {
         value={f.name}
         max={100}
         error={f.nameError}
-        placeholder="e.g. October Customer Campaign"
+        placeholder="Enter broadcast name"
         disabled={f.locked}
         onChange={f.setName}
       />
@@ -114,7 +113,7 @@ export function BasicInfo({ f }: F) {
         value={f.description}
         max={250}
         error={f.descriptionError}
-        placeholder="What this broadcast is for"
+        placeholder="Enter description (optional)"
         disabled={f.locked}
         onChange={f.setDescription}
       />
@@ -132,11 +131,11 @@ export function BasicInfo({ f }: F) {
  *  chooser only. Until 27 Nov 2026 it was the CMS prototype's zone and slot. */
 export function AudienceFile({ f }: F) {
   return (
-    <FormSectionCard title="Upload Audience file">
+    <FormSectionCard title="Recipient information">
       <ServiceCode f={f} />
       <RecipientType f={f} />
       <div data-error={f.errors.file ? 'true' : undefined} className={cn('flex min-w-0 flex-col gap-[var(--space-2)]', HALF)}>
-        <FieldLabel required colour={f.locked ? 'disabled' : undefined}>Upload File</FieldLabel>
+        <FieldLabel required colour={f.locked ? 'disabled' : undefined}>Uploading recipient information</FieldLabel>
         {f.file ? (
           <FileResult f={f} />
         ) : (
@@ -271,20 +270,21 @@ export function MiniTable({
 }
 
 /* Three types since the BA / Dev sync (28 Oct 2026), was CIS / Direct
-   recipient. The CIS ID line is the original build's; Email and SMS are composed. */
+   recipient. Each line says which channels the type can use: the final design's
+   copy (Create broadcast 310:7441, writer pass of 4 Dec 2026). */
 const RECIPIENT_TYPES: { value: RecipientTypeValue; description: string }[] = [
-  { value: 'cis', description: 'Send to customers using CIS ID from file' },
-  { value: 'email', description: 'Send email to addresses from file' },
-  { value: 'sms', description: 'Send SMS to mobile numbers from file' },
+  { value: 'cis', description: 'For push notification, email and SMS broadcast' },
+  { value: 'email', description: 'For email broadcast only' },
+  { value: 'sms', description: 'For SMS broadcast only' },
 ]
 
 function RecipientType({ f }: F) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-[var(--space-2)]', HALF)}>
-      <FieldLabel required colour={f.locked ? 'disabled' : undefined}>Select Recipient type</FieldLabel>
+      <FieldLabel required colour={f.locked ? 'disabled' : undefined}>Recipient identification type</FieldLabel>
       {/* One grid column each (DS team, 25 Nov 2026): three equal options,
           gutter 24, across half the card. */}
-      <div role="radiogroup" aria-label="Recipient type" className="flex gap-[var(--space-6)]">
+      <div role="radiogroup" aria-label="Recipient identification type" className="flex gap-[var(--space-6)]">
         {RECIPIENT_TYPES.map((t) => (
           <ModeOption
             key={t.value}
@@ -322,9 +322,11 @@ function ServiceCode({ f }: F) {
 }
 
 function ColumnSelect({ f }: F) {
-  const label = `${ID_LABEL[f.kind]} column`
+  /* One label for every type (final design 310:7441, writer pass of 4 Dec 2026;
+     Natsinee's comment of 27 Nov 2026; was "<CIS ID / Email address / Mobile number> column"). */
+  const label = 'Recipient identification column name'
   const hint = f.audience
-    ? `Select the column that contains ${ID_LABEL[f.kind].toLowerCase().replace('cis id', 'CIS ID')}`
+    ? 'Data in the column must match your selected recipient identification type (CIS ID, email, or mobile number)'
     : 'Upload the file first'
   return (
     <Select
@@ -641,7 +643,7 @@ function ChannelFields({
     return (
       <>
         {box('pushTitle', 'Push title', 'Enter push title')}
-        {box('pushBody', 'Push message', 'Enter push message')}
+        {box('pushBody', 'Push content', 'Enter push content')}
         {box('pushDeeplink', 'Deep link', 'Enter a deep link URL (optional)', {
           multiline: true,
           optional: true,
@@ -663,19 +665,19 @@ function ChannelFields({
         {box('emailSenderAddress', 'Sender email address', 'Enter sender email address')}
       </>
     )
-  return box('smsMessage', 'SMS message', 'Enter SMS message', { multiline: true })
+  return box('smsMessage', 'SMS content', 'Enter SMS content', { multiline: true })
 }
 
 /* ── Delivery ───────────────────────────────────────────────────────────── */
 
 export function Delivery({ f }: F) {
   return (
-    <FormSectionCard title="Select Delivery Date">
+    <FormSectionCard title="Broadcast options">
       <div role="radiogroup" aria-label="When to send" className={cn('flex flex-col gap-[var(--space-6)]', HALF)}>
         <ModeOption
           on={f.mode === 'now'}
-          label="Send as soon as possible"
-          description="Start sending after you submit this broadcast."
+          label="Broadcast now"
+          description="Start broadcasting immediately"
           disabled={f.locked}
           onSelect={() => {
             f.setMode('now')
@@ -684,8 +686,8 @@ export function Delivery({ f }: F) {
         />
         <ModeOption
           on={f.mode === 'schedule'}
-          label="Schedule delivery"
-          description="Choose a date and time to start sending."
+          label="Schedule for later"
+          description="Start broadcasting on the scheduled date and time"
           disabled={f.locked}
           onSelect={() => f.setMode('schedule')}
         />
@@ -698,8 +700,8 @@ export function Delivery({ f }: F) {
           {/* One field, as CMS's Effective date: webds' Date Time Picker. The
               form still keeps the date and the time apart. */}
           <DateTimeInput
-            label="Delivery date"
-            placeholder="Select delivery date and time"
+            label="Broadcast time"
+            placeholder="Select broadcast date and time"
             required
             className="w-full"
             value={f.startDate && f.startTime ? `${f.startDate}T${f.startTime}` : ''}
@@ -737,12 +739,14 @@ function Outlook({ f }: F) {
       /* Title, not Description: the Figma Alert has no switch to hide its Title,
          so the board draws this note as the Title-only Alert. */
       title={<>
+        {/* The final design's three lines (Step 4 masters, writer pass of 4 Dec 2026); the
+            pause sentence went with them (was "Sending starts at …. Sending pauses during
+            the quiet period and resumes after it."). */}
         {f.waits
-          ? `${f.mode === 'now' ? 'Now' : 'The start'} is inside the quiet period. Sending starts at ${fmtDateTime(f.first)}.`
+          ? `Broadcasting will start after quiet time at ${fmtDateTime(f.first)}`
           : f.mode === 'now'
-            ? 'Sending starts right after you submit.'
-            : `Sending starts at ${fmtDateTime(f.start)}.`}
-        {f.dnd.enabled && ' Sending pauses during the quiet period and resumes after it.'}
+            ? 'Broadcasting starts immediately'
+            : `Broadcasting will start at ${fmtDateTime(f.start)}`}
       </>}
     />
   )
@@ -758,11 +762,11 @@ function DndRuleRow({ f, rule, index }: F & { rule: DndRule; index: number }) {
   const daysError = f.errors[`dndDays:${rule.id}`]
   const timeError = f.errors[`dndTime:${rule.id}`]
   const which = f.dnd.rules.length > 1 ? ` ${index + 1}` : ''
-  const fromLabel = `Quiet period from (${TIME_ZONES.find((z) => z.value === f.dnd.timeZone)?.offset ?? f.dnd.timeZone})`
+  const fromLabel = `Time (${timeZoneLabel(f.dnd.timeZone)})`
   return (
     <div className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-6)]">
       <div data-error={daysError ? 'true' : undefined} className="flex min-w-0 flex-col gap-[var(--space-3)]">
-        <span className="type-label-xl text-[var(--color-text-tertiary-default)]">Weekdays</span>
+        <span className="type-label-xl text-[var(--color-text-tertiary-default)]">Day</span>
         <div className="flex flex-wrap items-center gap-[var(--space-6)]">
           {DAYS.map(({ day, label }) => (
             <Choice
@@ -821,7 +825,7 @@ function DndRuleRow({ f, rule, index }: F & { rule: DndRule; index: number }) {
             onChange={(v) => f.setDndRule(rule.id, { to: v })}
             /* The end falls on the next day (BA, 2026-10-19), said under the
                box so the row keeps its width. */
-            hint={endsNextDay(rule) ? 'Next Day' : undefined}
+            hint={endsNextDay(rule) ? 'Next day' : undefined}
           />
         </div>
         {timeError && (
@@ -866,9 +870,11 @@ export function DndCard({ f }: F) {
         <span className="flex items-center gap-[var(--space-4)]">
           <ToggleSwitch toggled={dnd.enabled} disabled={f.locked} aria-label="Do Not Disturb" onClick={() => f.setDndEnabled(!dnd.enabled)} />
           <span className="flex flex-col">
-            <span>Do Not Disturb (DND)</span>
-            {/* The maximum joins the note (requester, 6 Nov 2026, after the BA's 3-period limit). */}
-            <span className={NOTE}>Prevent sending messages during quiet hours. Maximum {DND_MAX_PERIODS} periods.</span>
+            <span>Quiet time</span>
+            {/* The final design's note (writer pass, 4 Dec 2026). It drops "Maximum 3 periods."
+                (requester, 6 Nov 2026, after the BA's 3-period limit); the limit still holds:
+                Add more quiet time hides at three. */}
+            <span className={NOTE}>Select days and time you want to pause broadcasting</span>
           </span>
         </span>
       }
@@ -892,7 +898,7 @@ export function DndCard({ f }: F) {
       {dnd.rules.length < DND_MAX_PERIODS && (
         <span className="flex">
           <OutlineButton disabled={!dnd.enabled || f.locked} onClick={f.addDndRule}>
-            Add more period
+            Add more quiet time
             <Icon slug="plus" size={16} color="currentColor" />
           </OutlineButton>
         </span>

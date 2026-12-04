@@ -50,9 +50,10 @@ export type BroadcastDrawerProps = {
 /* Only Error carries a note (BA Natsinee, 7–9 Nov 2026: drop the blue notes,
    keep the red box with the error's reason). Draft, Queued, Processing, Published
    and Cancelled had a Brand note each until 9 Nov 2026; their copy is in
-   docs/broadcast-gaps.md. The Error line is composed (19 Oct 2026). */
-const errorNote = (b: Broadcast) =>
-  `A system error stopped the broadcast.${b.notSent ? ` ${fmtNumber(b.notSent)} recipients were not sent.` : ''}`
+   docs/broadcast-gaps.md. The Error line is the final design's (View detail 353:100984,
+   writer pass of 4 Dec 2026; was composed, 19 Oct 2026: "A system error stopped the
+   broadcast. <n> recipients were not sent."). */
+const errorNote = (_b: Broadcast) => 'An error has occurred'
 
 function sectionsOf(b: Broadcast): DrawerSectionSpec[] {
   const draft = b.status === 'Draft'
@@ -65,14 +66,14 @@ function sectionsOf(b: Broadcast): DrawerSectionSpec[] {
       ? []
       : [
           {
-            title: 'Delivery result',
+            title: 'Delivery results',
             icon: 'send',
             rows: [
               ['Total recipients', fmtNumber(b.recipients)],
-              ['Success', fmtNumber(b.success)],
+              ['Successful', fmtNumber(b.success)],
               ['Failed', fmtNumber(b.failed)],
               ...(b.notSent ? [['Not sent', fmtNumber(b.notSent)]] : []),
-              ['Waiting to send', fmtNumber(waiting)],
+              ['Pending', fmtNumber(waiting)],
             ] as [string, string][],
             ...(b.status === 'Failed' ? { note: errorNote(b), noteTone: 'negative' as const } : {}),
           },
@@ -102,7 +103,7 @@ function sectionsOf(b: Broadcast): DrawerSectionSpec[] {
             icon: 'alert',
             rows: [
               ['Push title', c.pushTitle],
-              ['Push message', c.pushBody],
+              ['Push content', c.pushBody],
               ['Deep link', c.pushDeeplink],
             ] as [string, string][],
           },
@@ -115,7 +116,7 @@ function sectionsOf(b: Broadcast): DrawerSectionSpec[] {
             icon: 'mail',
             rows: [
               ['Email subject', c.emailSubject],
-              ['Email body', c.emailBody],
+              ['Email content', c.emailBody],
               ['Sender name', c.emailSenderName],
               ['Sender email address', c.emailSenderAddress],
             ] as [string, string][],
@@ -123,7 +124,7 @@ function sectionsOf(b: Broadcast): DrawerSectionSpec[] {
         ]
       : []),
     ...(b.channels.includes('SMS')
-      ? [{ title: 'SMS', icon: 'message', rows: [['SMS message', c.smsMessage]] as [string, string][] }]
+      ? [{ title: 'SMS', icon: 'message', rows: [['SMS content', c.smsMessage]] as [string, string][] }]
       : []),
   ]
 }
@@ -256,7 +257,7 @@ export function BroadcastDrawer({
             <Meta icon="edit-1" label={`Updated by: ${broadcast.updatedBy ?? broadcast.createdBy}`} />
             <Meta
               icon="transaction-history"
-              label={`Updated at: ${fmtDateTime(new Date(broadcast.updatedAt ?? broadcast.createdAt))}`}
+              label={`Last updated: ${fmtDateTime(new Date(broadcast.updatedAt ?? broadcast.createdAt))}`}
             />
           </>
         }

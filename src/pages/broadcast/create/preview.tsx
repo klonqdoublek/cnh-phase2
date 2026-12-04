@@ -80,7 +80,7 @@ function PushPreview({ c, row, off }: PreviewProps) {
           <span className="type-body-xs text-[var(--color-text-tertiary-default)]">now</span>
         </span>
         <Part text={c.pushTitle} row={row} off={off} className="type-body-s-emphasized" label="Push title" />
-        <Part text={c.pushBody} row={row} off={off} className="type-body-s" label="Push message" />
+        <Part text={c.pushBody} row={row} off={off} className="type-body-s" label="Push content" />
       </div>
     </div>
   )
@@ -134,7 +134,7 @@ function SmsPreview({ c, row, off }: PreviewProps) {
     <div className="flex w-full flex-col gap-[var(--space-2)]">
       <span className="type-body-xs text-center text-[var(--color-text-tertiary-default)]">Today</span>
       <div className="w-4/5 self-start rounded-[var(--radius-4)] rounded-bl-[var(--radius-1)] bg-[var(--color-surface-primary-default)] px-[var(--space-4)] py-[var(--space-3)]">
-        <Part text={c.smsMessage} row={row} off={off} className="type-body-s" label="SMS message" />
+        <Part text={c.smsMessage} row={row} off={off} className="type-body-s" label="SMS content" />
       </div>
     </div>
   )

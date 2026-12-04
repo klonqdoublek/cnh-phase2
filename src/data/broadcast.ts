@@ -11,8 +11,10 @@ import type { Channel } from './templates'
 export const BROADCAST_SERVICE_CODES = ['BROADCASTNOTI']
 
 export const BROADCAST_COPY = {
-  listTitle: 'Broadcast message',
+  listTitle: 'Broadcasting',
   create: 'Create broadcast',
+  /* The Create page's header (final design 310:7441, writer pass of 4 Dec 2026); the list's button keeps Create broadcast. */
+  createTitle: 'Create',
   edit: 'Edit broadcast',
   createLede: 'Create a manual notification for a selected audience.',
   emptyTitle: 'No broadcasts created yet',
@@ -28,13 +30,14 @@ export const BROADCAST_COPY = {
      12 Nov 2026). Back leaves for the list; Try again loads the page again. */
   formLoadFailTitle: 'Unable to load information',
   formLoadFailBody: 'Please try again',
-  dropTitle: 'Upload audience file',
+  /* The final design's File Upload copy (Create broadcast 1662:1002583, writer pass of 4 Dec 2026). */
+  dropTitle: 'Supported file type: .CSV and .XLSX',
   /* Was `Supported file types: CSV, XLSX · Maximum 10 MB · Up to 1,000
      recipients` (original build); reworded without the `·` joins, 28 Oct 2026;
      "and 1,000 recipients" dropped by the BA's MoM, 29 Oct 2026. The file has
      no row or column limit (requester, 4 Nov 2026). */
-  dropHint: 'CSV or XLSX, up to 10 MB',
-  browse: 'Choose file',
+  dropHint: 'Max file size: 10 MB',
+  browse: 'Upload file',
   sample: 'Download sample file',
   noFile: 'Upload an audience file to continue',
   noValidRows: 'The file has no valid recipients. Fix the file and upload it again',
@@ -55,7 +58,7 @@ export const BROADCAST_COPY = {
   noColumn: 'Select the column that identifies each recipient',
   noChannel: 'Please enable at least 1 notification channel',
   msgMax: (n: number) => `Maximum ${n} characters allowed.`,
-  startPast: 'Start must be later than the current time',
+  startPast: 'Scheduled broadcast time must be in the future',
   dndNoDay: 'Select at least 1 day',
   dndSame: 'The quiet period cannot start and end at the same time',
   /** The dialog the system returns on Submit or Save draft when the quiet
@@ -80,7 +83,7 @@ export const BROADCAST_COPY = {
      no longer a Draft — opened by link, or submitted by someone else while this page was open. */
   notEditableTitle: 'Unable to edit the broadcast',
   notEditableBody: 'This broadcast has been submitted and can no longer be edited.',
-  notEditableBack: 'Back to Broadcast message',
+  notEditableBack: 'Back to Broadcasting',
   createdTitle: 'Broadcast submitted',
   createdBody: (name: string) => `${name} will be sent outside the quiet period`,
   draftTitle: 'Draft saved',
@@ -201,7 +204,7 @@ export async function readAudienceFile(file: File): Promise<AudienceResult> {
 export type RecipientType = 'cis' | 'email' | 'sms'
 export type IdKind = 'cis' | 'mobile' | 'email'
 
-export const RECIPIENT_TYPE_LABEL: Record<RecipientType, string> = { cis: 'CIS ID', email: 'Email', sms: 'SMS' }
+export const RECIPIENT_TYPE_LABEL: Record<RecipientType, string> = { cis: 'CIS ID', email: 'Email', sms: 'Mobile number' }
 
 /** The one channel an Email or SMS broadcast sends by; CIS ID picks its own. */
 export const TYPE_CHANNEL: Record<Exclude<RecipientType, 'cis'>, Channel> = { email: 'Email', sms: 'SMS' }
@@ -271,13 +274,13 @@ export function smsInfo(text: string) {
 /* ── delivery and Do Not Disturb ───────────────────────────────────────── */
 
 export const DAYS = [
-  { day: 1, label: 'Mon' },
-  { day: 2, label: 'Tue' },
-  { day: 3, label: 'Wed' },
-  { day: 4, label: 'Thu' },
-  { day: 5, label: 'Fri' },
-  { day: 6, label: 'Sat' },
-  { day: 0, label: 'Sun' },
+  { day: 1, label: 'Monday' },
+  { day: 2, label: 'Tuesday' },
+  { day: 3, label: 'Wednesday' },
+  { day: 4, label: 'Thursday' },
+  { day: 5, label: 'Friday' },
+  { day: 6, label: 'Saturday' },
+  { day: 0, label: 'Sunday' },
 ]
 
 /** One quiet period: the days it starts on and its hours, or the whole day.
@@ -327,6 +330,9 @@ export const DND_MAX_PERIODS = 3
 /** `offset` follows the quiet period's time label (design critique, 27 Oct
  *  2026), in place of a Time zone row under the periods. */
 export const TIME_ZONES = [{ value: 'Asia/Bangkok', label: 'Asia/Bangkok (GMT+7)', offset: 'GMT+7' }]
+/** How the final design names the zone (writer pass, 4 Dec 2026): the Time label and the drawer. */
+const TIME_ZONE_LABEL: Record<string, string> = { 'Asia/Bangkok': 'GMT+7, Bangkok time' }
+export const timeZoneLabel = (zone: string) => TIME_ZONE_LABEL[zone] ?? zone
 
 const minutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number)
@@ -395,7 +401,7 @@ export const fmtDateTime = (d: Date) =>
  *  Send as soon as possible has no start yet, so it reads the option's label
  *  with no date (writer Natdanai, 24 Nov 2026). From Queued on, the submit time
  *  shows; the drawer adds "(as soon as possible)" (`asapNote`). */
-export const SEND_ASAP = 'Send as soon as possible'
+export const SEND_ASAP = 'Broadcast now'
 export const startLabel = (b: Pick<Broadcast, 'status' | 'startMode' | 'start'>, asapNote = false) =>
   b.status === 'Draft' && b.startMode === 'now'
     ? SEND_ASAP
@@ -403,8 +409,9 @@ export const startLabel = (b: Pick<Broadcast, 'status' | 'startMode' | 'start'>,
 
 export const fmtDays = (days: number[]) => {
   const ordered = DAYS.map((d) => d.day).filter((d) => days.includes(d))
-  if (ordered.join() === '1,2,3,4,5') return 'Mon – Fri'
-  if (ordered.length === 7) return 'Every day'
+  if (ordered.join() === '1,2,3,4,5') return 'Monday–Friday'
+  if (ordered.join() === '6,0') return 'Saturday–Sunday'
+  if (ordered.length === 7) return 'Monday–Sunday'
   return ordered.map((d) => DAYS.find((x) => x.day === d)!.label).join(', ')
 }
 
@@ -412,13 +419,15 @@ export const fmtDays = (days: number[]) => {
  *  before its start. Never for All day, a same-day period, or From = To. */
 export const endsNextDay = (rule: DndRule) => !rule.allDay && minutes(rule.to) < minutes(rule.from)
 
-/** "Mon – Fri, 18:00–08:00 (Next day)", "Mon, 12:00–15:00" or "Sat, Sun, All day". */
+/** "Monday–Friday, 18:00–08:00", "Monday, 12:00–15:00" or "Saturday–Sunday, all day": the final
+ *  design's drawer (View detail 353:100984, writer pass of 4 Dec 2026). No "(Next day)": an end
+ *  before the start already reads as the next morning. */
 export const fmtDndRule = (rule: DndRule) =>
-  `${fmtDays(rule.days)}, ${rule.allDay ? 'All day' : `${rule.from}–${rule.to}${endsNextDay(rule) ? ' (Next day)' : ''}`}`
+  `${fmtDays(rule.days)}, ${rule.allDay ? 'all day' : `${rule.from}–${rule.to}`}`
 
 /** Each rule on a line of its own, the time zone once at the end. */
 export const fmtDnd = (dnd: Dnd) =>
-  dnd.enabled ? `${dnd.rules.map(fmtDndRule).join('\n')} (${dnd.timeZone})` : 'Off'
+  dnd.enabled ? `${dnd.rules.map(fmtDndRule).join('\n')} (${TIME_ZONE_LABEL[dnd.timeZone] ?? dnd.timeZone})` : 'Off'
 
 /* ── records ───────────────────────────────────────────────────────────── */
 
