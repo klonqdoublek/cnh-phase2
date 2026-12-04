@@ -43,15 +43,6 @@ npm run build   # typecheck + production build
 
 Both features run a server job and show its status with the same badge component (`src/pages/broadcast/list/BroadcastStatus.tsx`).
 
-| Status (Broadcast / Import) | Meaning | Badge |
-|---|---|---|
-| Draft (Broadcast only) | Saved with Save as draft. Nothing is processed. | Caution (yellow) |
-| Queued / Queue | The job is in the queue, waiting to start. | Disabled (grey) |
-| Processing | The job reads the file, validates it and processes row by row. Counts so far show in the drawer and refresh when it is opened again. | Accent (blue) |
-| Published | The job has finished and the report is generated. **Not every row was necessarily sent or imported:** the counts still show successes and failures. | Positive (green) |
-| Error | Validation failed, or an error stopped the job. The stored Broadcast value is `FAILED`. | Negative (red) |
-| Cancelled (Broadcast only) | A Draft or Queued broadcast was cancelled. Read only. | Disabled (grey) |
-
 - Import reads **Queue**; Broadcast reads **Queued**.
 - **Download report** is offered on **Published** only, and only once the report is generated (the system starts generating it when the status turns Published).
 
