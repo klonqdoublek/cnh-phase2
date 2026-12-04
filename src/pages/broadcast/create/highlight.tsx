@@ -175,9 +175,14 @@ export function FieldTint({
      tint would hide the box's own selection colour. */
   const [sel, setSel] = useState<[number, number]>([0, 0])
 
-  useLayoutEffect(() => {
-    setBox(root.current?.querySelector<Box>('textarea, input') ?? null)
-  })
+  /* Find the box on every render. The layout effect keeps it in step without a
+     flash, but on the first commit it runs before the parent's ref is attached,
+     so it finds nothing; the passive effect runs after every ref is in place
+     and catches that first mount. Until 3 Dec 2026 an unrelated second render of
+     the form covered this, and without it the message text stayed transparent. */
+  const findBox = () => setBox(root.current?.querySelector<Box>('textarea, input') ?? null)
+  useLayoutEffect(findBox)
+  useEffect(findBox)
 
   useAtomicChips(box, value, tint, onChange)
 
