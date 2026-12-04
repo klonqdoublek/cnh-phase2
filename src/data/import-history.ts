@@ -63,7 +63,6 @@ export const IMPORT_TEMPLATE_COPY = {
   imported: 'Imported',
   failed: 'Failed',
   reportTitle: 'Download the import report?',
-  reportGenerating: 'The report is being generated. Download report is available once it is ready.',
   /* Error's red box under the result, the only note left (BA Natsinee, 18 Nov 2026, as Broadcast). */
   failedNote: 'A system error stopped the import. Import the file again from Notification management.',
 }
