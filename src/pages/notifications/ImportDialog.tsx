@@ -203,8 +203,8 @@ export function ImportDialog({
             </div>
           )}
 
-          {/* Core Website Design Library's File Upload (requester, 24 Nov 2026; was the CMS prototype's
-             UploadZone and UploadedFile), as the Import Figma places it: State=Default with Title
+          {/* Core Website Design Library's File Upload (requester, 24 Nov 2026; was the CMS prototype's upload
+             controls), as the Import Figma places it: State=Default with Title
              Browse file, State=Error for no file with the message as its Description, State=Upload - Success
              for the picked file (metadata JSONL, no Preview), State=Upload - Error with the message as
              its Inline Message for a file over 10 MB. */}
