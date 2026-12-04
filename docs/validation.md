@@ -2,7 +2,7 @@
 
 Every input rule in the Phase 2 prototype, with its error copy, when it shows and a route that opens the state. Read it next to the code. If this file and `docs/requirements.md` disagree, `requirements.md` wins: it holds the rulings and their dates.
 
-Routes are hash routes on the dev server (`npm run dev`, http://localhost:5175). Add `?panel=0` to hide the Task flow button.
+Routes are hash routes on the dev server (`npm run dev`, http://localhost:5175). There is no Prototype control or Task flow button since design freeze (3 Dec 2026): open each state by its route.
 
 ## How errors behave (Create and Edit broadcast)
 
@@ -36,7 +36,7 @@ Name and description are saved trimmed. The limit is checked on the length as ty
 | Upload File | Required | *Upload an audience file to continue* | Submit | `#/broadcast/create/errors` |
 | Upload File | `.csv` or `.xlsx` only | *Invalid file format. Only .csv and .xlsx files can be uploaded* | On pick | `#/broadcast/create/file-error` |
 | Upload File | 10 MB at most (10,485,760 bytes) | *The file is larger than 10 MB* | On pick | Pick any file over 10 MB |
-| Upload File | One file at a time | *1 File Only* (the zone turns Negative, no file is taken) | On drop | Drop two files on the zone |
+| Upload File | One file at a time | No error: the chooser takes one file, and there is no drag and drop (BA, 27 Nov 2026) | On pick | |
 | ID column (*CIS ID column* / *Email address column* / *Mobile number column*) | Required once a file is read | *Select the column that identifies each recipient* | Submit | `#/broadcast/create/no-column` |
 
 On pick, only the type and size are checked (BA, 19 Oct 2026). The whole file is read on Submit, after every field passes:
@@ -45,9 +45,9 @@ On pick, only the type and size are checked (BA, 19 Oct 2026). The whole file is
 |---|---|---|
 | File has no rows | Dialog *Invalid recipient information*, body *Your file may contain incomplete recipient information or some information that may be in an incorrect format. Please check the file and upload it again.*, **OK** only. After OK, *The file has no recipients* shows under Upload File | |
 | File has no valid recipient | Same dialog. After OK, *The file has no valid recipients. Fix the file and upload it again* shows under Upload File | `#/broadcast/create/file-blocked` |
-| The read fails (system) | Same dialog, **Close** / **Try again** | `#/broadcast/create/check-fail` |
+| The read fails (system) | *Unable to submit the broadcast* (or *Unable to save the draft* on Save draft), body *Please try again*, **Close** / **Try again** | `#/broadcast/create/check-fail` |
 
-**Close** leaves the reason under Upload File. **Try again** reads the file again. The reason text comes from the backend in production (PROPOSAL, pending BA, Q16).
+**OK** leaves the reason under Upload File. On the system failure, **Close** returns to the form and **Try again** reads the file again. The reason text comes from the backend in production (PROPOSAL, pending BA, Q16).
 
 Row rules the job applies (the prototype runs them on Submit; invalid rows are skipped, not shown):
 
@@ -94,7 +94,7 @@ One message per field, in this order: required, then the maximum, then the email
 | Schedule delivery: start later than now | *Start must be later than the current time* | `#/broadcast/create/schedule-past` |
 | Do Not Disturb on: each period needs at least one day | *Select at least 1 day* | `#/broadcast/create/dnd-errors` |
 | Do Not Disturb on: a period that is not All day cannot start and end at the same time | *The quiet period cannot start and end at the same time* | `#/broadcast/create/dnd-errors` |
-| Do Not Disturb leaves no time to send (the periods together cover every day, all day) | Alert on the card turns Negative: *Do Not Disturb covers every day, all day. No message will be sent.* Submit is blocked. While editing, the same Alert shows as a Caution. | `#/broadcast/create/dnd-all-week`, `#/broadcast/create/dnd-all-week-hours`, `#/broadcast/create/dnd-all-week-submit` |
+| Do Not Disturb leaves no time to send (the periods together cover every day, all day) | No warning while editing; Submit and Save draft stay enabled. Pressing either opens *The selected quiet time covers all broadcast times* / *Please edit the quiet time* with one **Edit**, which closes it and brings the Do Not Disturb card into view (final design, 1 Dec 2026) | `#/broadcast/create/dnd-all-week`, `#/broadcast/create/dnd-all-week-hours`, `#/broadcast/create/dnd-all-week-submit` |
 | At most 3 quiet periods | No error: the add button is hidden at 3 | `#/broadcast/create/dnd-rules`, then add a third period |
 
 ### Save draft
@@ -114,7 +114,7 @@ Until 30 Nov 2026 Save draft checked the name only (*Enter a broadcast name to s
 | Case | What shows | Route |
 |---|---|---|
 | Submit fails | *Unable to submit the broadcast*, **Close** / **Try again** | `#/broadcast/create/fail`, `#/broadcast/create/fail-dialog` |
-| Create broadcast cannot load | *Unable to load information* | `#/broadcast/create/loading` (load fail on branch `add/broadcast-create-load-fail`, PR #129) |
+| Create broadcast cannot load | *Unable to load information* | `#/broadcast/create/loading`, `#/broadcast/create/load-fail` |
 | Leave with unsaved changes | *Leave this page?* | `#/broadcast/create/leave` |
 
 ## Import templates
@@ -123,12 +123,12 @@ Code: `src/pages/notifications/ImportDialog.tsx`, copy in `src/data/import-spec.
 
 | Rule | Error | When | Route |
 |---|---|---|---|
-| A file is required | *Select a .jsonl file to import* | Import pressed | `#/list/import/no-file` |
-| `.jsonl` only | The chooser offers `.jsonl` only; another type is not taken | On pick | |
+| A file is required | The zone turns Error (*Select a .jsonl file to import*) and an Inline Message under it reads *Please select a .jsonl file to import* (Import Figma, 4 Dec 2026) | Import pressed | `#/list/import/no-file` |
+| `.jsonl` only | The chooser offers `.jsonl` only. A file of another type is not taken, and the zone reads as with no file (Import Figma, 4 Dec 2026) | On pick | `#/list/import/wrong-type` |
 | One file at a time | Chooser only (no drag and drop since 18 Nov 2026) | On pick | |
 | 10 MB at most | *Max file size: 10 MB* in the file's slot | Import pressed | `#/list/import/too-large` |
-| Upload fails | *Unable to import templates*, **Try again** | After upload | `#/list/import/failure` |
-| File name imported before | Dialog *Replace imported templates?*, **Replace** | After upload | `#/list/import/duplicate` |
+| Upload fails | Modal *Unable to import templates*, body *Please try again*, **Close** (back to the dialog with the file) / **Try again** (since 24 Nov 2026) | After upload | `#/list/import/failure` |
+| A record in the file was imported before (checked by template, since 24 Nov 2026; the backend checks it in production) | Dialog *Replace imported templates?*, **Replace** | After upload | `#/list/import/duplicate` |
 | Server job fails (PROPOSAL) | Status *Error* on View import status | After the job | `#/list/import/process-failed` |
 
 Row errors (for example *Missing template name*) are found by the server job and listed in the import's report, not in the dialog.
