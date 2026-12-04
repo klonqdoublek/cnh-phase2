@@ -557,7 +557,7 @@ const directFile = (n: number) =>
   ).join('\n') +
   '\n'
 
-export const BROADCASTS: Broadcast[] = [
+const FIXTURES: Broadcast[] = [
   /* Composed (28 Oct 2026) so every status has an Email or SMS example as
      well as a CIS ID one: this Draft, BC-0011 Queued and BC-0010 Cancelled. */
   {
@@ -833,6 +833,22 @@ export const BROADCASTS: Broadcast[] = [
     createdBy: 'Panisa R.',
     createdAt: '2026-09-12T09:30',
   },
+]
+
+/** The list holds 200 broadcasts, as Notification management holds 200
+ *  templates, so the list runs to four pages of 50 (requester, 4 Dec 2026).
+ *  The 12 fixtures above come first, unchanged: routes, presets and docs name
+ *  them by id. The rest repeat them in order with the next ids, BC-0013 to
+ *  BC-0200. A repeat never carries an unfinished update, so BC-0012 stays the
+ *  one Retry example. */
+export const BROADCAST_COUNT = 200
+
+export const BROADCASTS: Broadcast[] = [
+  ...FIXTURES,
+  ...Array.from({ length: BROADCAST_COUNT - FIXTURES.length }, (_, i): Broadcast => {
+    const { updateFailed, pendingUpdate, ...fixture } = FIXTURES[i % FIXTURES.length]
+    return { ...fixture, id: `BC-${String(FIXTURES.length + i + 1).padStart(4, '0')}` }
+  }),
 ]
 
 export const STATUS_TONE: Record<BroadcastStatus, 'caution' | 'disabled' | 'accent' | 'positive' | 'negative'> = {

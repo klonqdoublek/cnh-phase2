@@ -215,6 +215,7 @@ export function ImportDialog({
               state={noFile ? 'error' : 'default'}
               title={IMPORT_COPY.browse}
               description={noFile ? IMPORT_COPY.noFile : IMPORT_COPY.dropTitle}
+              inlineMessage={noFile ? IMPORT_COPY.noFileMessage : undefined}
               accept=".jsonl"
               onFiles={add}
             />
