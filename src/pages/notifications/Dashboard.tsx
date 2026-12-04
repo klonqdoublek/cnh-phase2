@@ -8,7 +8,6 @@ import { ImportMenuButton } from './ImportMenuButton'
 import { SpinnerLoader } from '@/bbl/building-block-spinner-loader'
 import { TableDataCell } from '@/bbl/table-data-cell'
 import { TableHeaderCell } from '@/bbl/table-header-cell'
-import { TablePagination } from '@/bbl/table-pagination'
 import { ConfirmDialog } from '@/patterns/confirm-dialog'
 import { PageHeader } from '@/patterns/page-header'
 import { IMPORT_COPY, isJobPreset, presetFileName, presetTemplates, serverResult, type ImportPreset } from '@/data/import-spec'
@@ -26,6 +25,7 @@ import { cn } from '@/lib/cn'
 import { FilterSelect } from './FilterSelect'
 import { ImportDialog } from './ImportDialog'
 import { ListSearch } from './ListSearch'
+import { ListFooter } from '../broadcast/list/ListFooter'
 import { ListToast } from './ListToast'
 import type { ImportJobs } from './import-status/jobs'
 
@@ -499,15 +499,14 @@ export function Dashboard({
               )}
             </div>
             {rows.length > 0 && (
-              <div className="flex h-[68px] w-full shrink-0 items-center justify-end bg-[var(--color-surface-primary-default)] px-[var(--space-4)] shadow-[inset_0_1px_0_0_var(--color-border-primary-default)]">
-                <TablePagination
-                  showPageSize={false}
-                  range={`${current * PAGE_SIZE + 1}-${current * PAGE_SIZE + rows.length}`}
-                  count={String(filtered.length)}
-                  onPrevious={() => current > 0 && setPage(current - 1)}
-                  onNext={() => current < pages - 1 && setPage(current + 1)}
-                />
-              </div>
+              <ListFooter
+                page={current}
+                pageSize={PAGE_SIZE}
+                total={filtered.length}
+                dash="-"
+                onPrevious={() => setPage(current - 1)}
+                onNext={() => setPage(current + 1)}
+              />
             )}
           </>
         )}

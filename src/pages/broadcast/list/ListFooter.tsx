@@ -14,6 +14,7 @@ export function ListFooter({
   total,
   onPrevious,
   onNext,
+  dash = '–',
 }: {
   /** 0-based, as the original keeps it. */
   page: number
@@ -21,6 +22,9 @@ export function ListFooter({
   total: number
   onPrevious: () => void
   onNext: () => void
+  /** The range's join. Broadcast's original draws an en dash; the Phase 1
+   *  notification list draws a hyphen ("1-50 of 200"). */
+  dash?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
@@ -49,7 +53,7 @@ export function ListFooter({
     >
       <TablePagination
         showPageSize={false}
-        range={`${first}–${last}`}
+        range={`${first}${dash}${last}`}
         count={String(total)}
         onPrevious={atFirst ? undefined : onPrevious}
         onNext={atLast ? undefined : onNext}
